@@ -1,10 +1,129 @@
 <resources>
     <string name="app_name">frp-android</string>
+
     <string name="nav_dashboard">控制台</string>
     <string name="nav_profiles">配置</string>
     <string name="nav_logs">日志</string>
     <string name="nav_settings">设置</string>
-    <string name="app_title">frp 控制台</string>
+
+    <string name="action_more">更多</string>
+    <string name="action_restore">恢复</string>
+
+    <string name="action_cancel">取消</string>
     <string name="navigate_back">返回</string>
-    <string name="editor_screen_title">编辑配置</string>
+
+    <string name="status_running">运行中</string>
+    <string name="status_stopping">停止中</string>
+    <string name="status_stopped">已停止</string>
+    <string name="status_failed">失败</string>
+
+
+    <string name="dashboard_title">隧道</string>
+    <string name="dashboard_summary_active">%1$d 个运行中</string>
+    <string name="dashboard_summary_idle">没有运行中的隧道</string>
+    <string name="dashboard_hero_label">运行中的隧道</string>
+    <plurals name="dashboard_hero_total">
+        <item quantity="other">共 %1$d 个配置</item>
+    </plurals>
+    <string name="dashboard_start">启动</string>
+    <string name="dashboard_stop">停止</string>
+    <string name="dashboard_restart">重启</string>
+    <string name="dashboard_stop_all">全部停止</string>
+    <string name="dashboard_empty_title">还没有隧道</string>
+    <string name="dashboard_empty_body">先创建 frpc 或 frps 配置，再到这里启动。</string>
+    <string name="dashboard_create">创建配置</string>
+
+    <string name="profiles_title">配置</string>
+    <plurals name="profiles_summary">
+        <item quantity="other">共 %1$d 个配置</item>
+    </plurals>
+    <string name="profiles_new">新建</string>
+    <string name="profiles_new_frpc">frpc 客户端</string>
+    <string name="profiles_new_frps">frps 服务端</string>
+    <string name="profiles_import">导入 TOML</string>
+    <string name="profiles_delete">删除</string>
+    <string name="profiles_delete_message">删除“%1$s”？运行中的隧道会先被停止，停止失败时不会删除配置。</string>
+    <string name="profiles_empty_title">暂无配置</string>
+    <string name="profiles_empty_body">创建一个 frpc 或 frps 配置开始使用。</string>
+    <string name="profiles_auto_start">开机自启</string>
+    <string name="profiles_manual_start">手动启动</string>
+
+    <string name="editor_new_title">新建配置</string>
+    <string name="editor_edit_title">编辑配置</string>
+    <string name="editor_name">名称</string>
+    <string name="editor_toml">TOML</string>
+    <string name="editor_validate">校验</string>
+    <string name="editor_save">保存</string>
+    <string name="editor_save_restart">保存并重启</string>
+    <string name="editor_valid">TOML 校验通过</string>
+    <string name="editor_missing">该配置已不存在</string>
+    <string name="editor_name_required">请填写配置名称</string>
+    <string name="editor_tls_files">TLS 文件</string>
+    <string name="editor_tls_import">导入</string>
+    <string name="editor_tls_empty">此配置还没有导入 TLS 文件。</string>
+    <string name="editor_tls_trusted_ca">受信任 CA</string>
+    <string name="editor_tls_certificate">本端证书</string>
+    <string name="editor_tls_private_key">本端私钥</string>
+    <string name="editor_tls_copy_path">复制路径</string>
+    <string name="editor_tls_delete">删除文件</string>
+    <string name="editor_tls_imported">TLS 文件已导入，路径已复制</string>
+    <string name="editor_tls_open_failed">无法打开所选文件</string>
+    <string name="editor_tls_deleted">TLS 文件已删除，请同步移除 TOML 中的路径</string>
+    <string name="editor_tls_delete_failed">无法删除 TLS 文件</string>
+    <string name="editor_tls_path_copied">TLS 文件路径已复制</string>
+    <string name="editor_tls_delete_private_key">删除私钥？</string>
+    <string name="editor_tls_delete_private_key_message">私钥文件将被永久删除。</string>
+
+    <string name="logs_title">日志</string>
+    <string name="logs_all">全部</string>
+    <string name="logs_keyword">过滤文本</string>
+    <string name="logs_pause">暂停</string>
+    <string name="logs_resume">继续</string>
+    <string name="logs_copy">复制</string>
+    <string name="logs_clear">清空</string>
+    <string name="logs_empty_title">暂无日志</string>
+    <string name="logs_empty_body">隧道启动后日志会显示在这里。</string>
+    <plurals name="logs_copied">
+        <item quantity="other">已复制 %1$d 条日志</item>
+    </plurals>
+    <string name="logs_nothing_to_copy">没有可复制的日志</string>
+
+    <string name="settings_title">设置</string>
+    <string name="settings_section_background">后台运行</string>
+    <string name="settings_section_general">通用</string>
+    <string name="settings_section_logs">日志</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_boot_start">开机自启</string>
+    <string name="settings_boot_start_hint">重启后恢复标记为自启的隧道</string>
+    <string name="settings_network_reconnect">网络恢复后重连</string>
+    <string name="settings_auto_retry">启动失败后自动重试</string>
+    <string name="settings_screen_off_keep_alive">息屏保活增强</string>
+    <string name="settings_screen_off_keep_alive_hint">仅在隧道运行且息屏时持有唤醒锁</string>
+    <string name="settings_notifications">通知设置</string>
+    <string name="settings_battery">电池优化</string>
+    <string name="settings_battery_allowed">已允许忽略</string>
+    <string name="settings_battery_restricted">可能限制后台隧道</string>
+        <string name="settings_language">语言</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="settings_language_chinese">中文</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_log_retention">日志保留</string>
+    <plurals name="settings_log_retention_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <string name="settings_kernel_version">内核版本</string>
+    <string name="settings_kernel_version_hint">点击加载</string>
+    <string name="settings_app_version">应用版本</string>
+    <string name="settings_pending_start">存在待恢复的开机任务</string>
+    <string name="settings_pending_start_hint">点击恢复可运行的隧道</string>
+
+
+    <string name="notification_channel_name">frp 运行服务</string>
+    <string name="notification_running_title">frp 正在运行</string>
+    <plurals name="notification_running_content">
+        <item quantity="other">%1$d 个实例正在运行</item>
+    </plurals>
+    <string name="notification_open_app">打开应用</string>
+    <string name="notification_stop_all">停止全部</string>
+    <string name="notification_view_logs">查看日志</string>
 </resources>

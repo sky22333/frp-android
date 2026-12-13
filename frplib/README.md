@@ -25,11 +25,11 @@ bash ci/build-frplib.sh
 可选锁定/升级上游 frp：
 
 ```bash
-FRP_VERSION=v0.70.1 bash ci/build-frplib.sh
+FRP_VERSION=v0.72.1 bash ci/build-frplib.sh
 ```
 
 ```powershell
-$env:FRP_VERSION = "v0.70.1"; .\ci\build-frplib.ps1
+$env:FRP_VERSION = "v0.72.1"; .\ci\build-frplib.ps1
 ```
 
 ## 测试

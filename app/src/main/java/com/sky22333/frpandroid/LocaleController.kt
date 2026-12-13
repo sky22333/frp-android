@@ -3,8 +3,8 @@ package com.sky22333.frpandroid
 import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
-import com.sky22333.frpandroid.core.data.SettingsStore
-import com.sky22333.frpandroid.core.frp.LanguageMode
+import com.sky22333.frpandroid.data.SettingsStore
+import com.sky22333.frpandroid.frp.LanguageMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.util.Locale

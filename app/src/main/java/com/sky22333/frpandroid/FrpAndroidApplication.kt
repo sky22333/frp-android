@@ -1,9 +1,9 @@
 package com.sky22333.frpandroid
 
 import android.app.Application
-import com.sky22333.frpandroid.core.runtime.FrpForegroundService
-import com.sky22333.frpandroid.core.runtime.LogCleanupWorker
-import com.sky22333.frpandroid.core.runtime.NetworkReconnectMonitor
+import com.sky22333.frpandroid.runtime.FrpForegroundService
+import com.sky22333.frpandroid.runtime.LogCleanupWorker
+import com.sky22333.frpandroid.runtime.NetworkReconnectMonitor
 
 class FrpAndroidApplication : Application() {
     override fun onCreate() {

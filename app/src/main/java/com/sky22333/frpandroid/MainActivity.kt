@@ -1,51 +1,48 @@
 package com.sky22333.frpandroid
 
-import android.content.Intent
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.SystemBarStyle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.automirrored.rounded.Article
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -53,18 +50,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.sky22333.frpandroid.core.data.AppGraph
-import com.sky22333.frpandroid.core.data.FrpSettings
-import com.sky22333.frpandroid.core.runtime.FrpForegroundService
-import com.sky22333.frpandroid.core.ui.FrpAndroidTheme
-import com.sky22333.frpandroid.core.ui.LocalNavAnimatedVisibilityScope
-import com.sky22333.frpandroid.core.ui.LocalSharedTransitionScope
-import com.sky22333.frpandroid.feature.dashboard.DashboardScreen
-import com.sky22333.frpandroid.feature.editor.EditorScreen
-import com.sky22333.frpandroid.feature.logs.LogsScreen
-import com.sky22333.frpandroid.feature.profiles.ProfilesScreen
-import com.sky22333.frpandroid.feature.settings.SettingsScreen
-import kotlinx.coroutines.flow.map
+import com.sky22333.frpandroid.runtime.FrpForegroundService
+import com.sky22333.frpandroid.ui.FrpAndroidTheme
+import com.sky22333.frpandroid.ui.screen.DashboardScreen
+import com.sky22333.frpandroid.ui.screen.EditorScreen
+import com.sky22333.frpandroid.ui.screen.LogsScreen
+import com.sky22333.frpandroid.ui.screen.ProfilesScreen
+import com.sky22333.frpandroid.ui.screen.SettingsScreen
 
 class MainActivity : ComponentActivity() {
     private val startDestination = mutableStateOf<String?>(null)
@@ -77,17 +69,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         startDestination.value = intent?.getStringExtra(FrpForegroundService.EXTRA_START_DESTINATION)
-        val repository = AppGraph.repository(this)
         setContent {
-            val settingsFlow = remember(repository) {
-                repository.settings.map<FrpSettings, FrpSettings?> { it }
-            }
-            val settings by settingsFlow.collectAsStateWithLifecycle(initialValue = null)
-            settings?.let { currentSettings ->
-                FrpAndroidTheme(seedColor = currentSettings.themeSeedColor) {
-                    ApplySystemBars()
-                    FrpApp(startDestination = startDestination.value)
-                }
+            // 颜色完全交给系统动态取色，主题不再依赖任何设置项，也就不需要订阅配置。
+            FrpAndroidTheme {
+                ApplySystemBars()
+                FrpApp(
+                    startDestination = startDestination.value,
+                    onDestinationConsumed = { startDestination.value = null },
+                )
             }
         }
     }
@@ -101,9 +90,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ApplySystemBars() {
     val view = LocalView.current
-    val background = MaterialTheme.colorScheme.background
-    val backgroundArgb = background.toArgb()
-    val darkMode = background.luminance() < 0.5f
+    // 系统栏跟随页面底色（surface），避免栏体与内容出现一条色差。
+    val backgroundArgb = MaterialTheme.colorScheme.surface.toArgb()
+    val darkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     SideEffect {
         if (!view.isInEditMode) {
             view.context.findActivity()?.let { activity ->
@@ -126,85 +115,60 @@ private tailrec fun Context.findActivity(): ComponentActivity? =
         else -> null
     }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
-private fun FrpApp(startDestination: String?) {
+private fun FrpApp(
+    startDestination: String?,
+    onDestinationConsumed: () -> Unit,
+) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val showBottomBar = Screen.topLevel.any { it.route == currentRoute }
-    val isEditor = currentRoute?.startsWith("editor/") == true
-    val topBarTitleRes = when (currentRoute) {
-        Screen.Dashboard.route -> R.string.nav_dashboard
-        Screen.Profiles.route -> R.string.nav_profiles
-        Screen.Logs.route -> R.string.nav_logs
-        Screen.Settings.route -> R.string.nav_settings
-        else -> if (isEditor) R.string.editor_screen_title else R.string.app_title
-    }
+
+    // 深链入口只消费一次：消费后清空，避免返回时又被拉回日志页。
     LaunchedEffect(startDestination) {
+        if (startDestination == null) return@LaunchedEffect
         if (startDestination == FrpForegroundService.DESTINATION_LOGS) {
-            navController.navigate(Screen.Logs.route) {
-                launchSingleTop = true
-            }
+            navController.navigate(Screen.Logs.route) { launchSingleTop = true }
         }
+        onDestinationConsumed()
     }
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(topBarTitleRes)) },
-                navigationIcon = {
-                    if (isEditor) {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.navigate_back),
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
-        },
-        bottomBar = {
-            if (showBottomBar) {
-                BottomNavigation(navController)
-            }
-        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = { if (showBottomBar) FrpNavigationBar(navController) },
     ) { padding ->
-        SharedTransitionLayout(modifier = Modifier.fillMaxSize().padding(padding)) {
-            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                NavHost(
-                    navController = navController,
-                    startDestination = if (startDestination == FrpForegroundService.DESTINATION_LOGS) {
-                        Screen.Logs.route
-                    } else {
-                        Screen.Dashboard.route
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    enterTransition = { EnterTransition.None },
-                    exitTransition = { ExitTransition.None },
-                    popEnterTransition = { EnterTransition.None },
-                    popExitTransition = { ExitTransition.None },
-                ) {
-                    frpGraph(navController)
-                }
-            }
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Dashboard.route,
+            modifier = Modifier
+                .fillMaxSize()
+                // padding 只缩小布局，不裁剪绘制：不加 clip，列表滚动内容会画到导航栏下面，
+                // 设置页最后一行就被导航栏压住半截。
+                .padding(bottom = padding.calculateBottomPadding())
+                .clipToBounds(),
+            // fade-through：旧屏 90ms 淡出，新屏延后 90ms 用 210ms 淡入并轻微上浮，
+            // 两屏不重叠，合计 300ms 对齐 M3 的 medium2 时长。
+            enterTransition = { fadeThroughIn() },
+            exitTransition = { fadeThroughOut() },
+            popEnterTransition = { fadeThroughIn() },
+            popExitTransition = { fadeThroughOut() },
+        ) {
+            frpGraph(navController)
         }
     }
 }
 
 private fun NavGraphBuilder.frpGraph(navController: NavHostController) {
     composable(Screen.Dashboard.route) {
-        DashboardScreen()
+        DashboardScreen(
+            onCreateProfile = { navController.navigate(Screen.Profiles.route) },
+            onOpenProfile = { id -> navController.navigate("editor/$id") },
+        )
     }
     composable(Screen.Profiles.route) {
-        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-            ProfilesScreen(onEditProfile = { id -> navController.navigate("editor/$id") })
-        }
+        ProfilesScreen(onEditProfile = { id -> navController.navigate("editor/$id") })
     }
     composable(Screen.Logs.route) {
         LogsScreen()
@@ -214,22 +178,22 @@ private fun NavGraphBuilder.frpGraph(navController: NavHostController) {
         SettingsScreen(onLanguageChanged = { context.findActivity()?.recreate() })
     }
     composable("editor/{profileId}") { backStackEntry ->
-        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-            EditorScreen(profileId = backStackEntry.arguments?.getString("profileId").orEmpty())
-        }
+        EditorScreen(
+            profileId = backStackEntry.arguments?.getString("profileId").orEmpty(),
+            onBack = { navController.popBackStack() },
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun BottomNavigation(navController: NavHostController) {
+private fun FrpNavigationBar(navController: NavHostController) {
     val backStack by navController.currentBackStackEntryAsState()
     val currentDestination = backStack?.destination
-    NavigationBar(
-        containerColor = MaterialTheme.colorScheme.background,
-        tonalElevation = 0.dp,
-    ) {
+    // M3E 短导航栏：图标与文字同排，选中项由官方指示器做形状与位置动效。
+    ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Screen.topLevel.forEach { screen ->
-            NavigationBarItem(
+            ShortNavigationBarItem(
                 selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                 onClick = {
                     navController.navigate(screen.route) {
@@ -238,17 +202,27 @@ private fun BottomNavigation(navController: NavHostController) {
                         restoreState = true
                     }
                 },
-                icon = { Icon(screen.icon, contentDescription = stringResource(screen.labelRes)) },
+                icon = { Icon(screen.icon, contentDescription = null) },
                 label = { Text(stringResource(screen.labelRes)) },
             )
         }
     }
 }
 
+/** fade-through 节奏：退出 90ms、随后进入 210ms，合计 300ms（medium2）。 */
+private const val FadeOutDuration = 90
+private const val FadeInDuration = 210
+
+private fun fadeThroughIn(): EnterTransition =
+    fadeIn(tween(FadeInDuration, delayMillis = FadeOutDuration)) +
+        slideInVertically(tween(FadeInDuration, delayMillis = FadeOutDuration)) { it / 32 }
+
+private fun fadeThroughOut(): ExitTransition = fadeOut(tween(FadeOutDuration))
+
 private sealed class Screen(
     val route: String,
     val labelRes: Int,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val icon: ImageVector,
 ) {
     data object Dashboard : Screen("dashboard", R.string.nav_dashboard, Icons.Rounded.Dashboard)
     data object Profiles : Screen("profiles", R.string.nav_profiles, Icons.Rounded.Tune)

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 val appVersionName = providers.environmentVariable("APP_VERSION_NAME").orElse("v0.0.1").get()
@@ -8,6 +9,7 @@ val appVersionName = providers.environmentVariable("APP_VERSION_NAME").orElse("v
 android {
     namespace = "com.sky22333.frpandroid"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "com.sky22333.frpandroid"
@@ -27,6 +29,13 @@ android {
             reset()
             include("armeabi-v7a", "arm64-v8a", "x86_64")
             isUniversalApk = true
+        }
+    }
+
+    bundle {
+        language {
+            // 应用内切换语言需要全部语言资源常驻，不能交给分发按语言分包。
+            enableSplit = false
         }
     }
 
@@ -62,25 +71,29 @@ android {
 dependencies {
     implementation(files("libs/frplib-universal.aar"))
 
-    implementation(project(":core-frp"))
-    implementation(project(":core-runtime"))
-    implementation(project(":core-data"))
-    implementation(project(":core-ui"))
-    implementation(project(":feature-dashboard"))
-    implementation(project(":feature-profiles"))
-    implementation(project(":feature-editor"))
-    implementation(project(":feature-logs"))
-    implementation(project(":feature-settings"))
-
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.tomlj)
+
     implementation(platform(libs.compose.bom))
+    implementation(libs.compose.animation)
+    implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.extended)
     implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

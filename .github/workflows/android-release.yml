@@ -43,7 +43,7 @@ jobs:
       - name: 安装 Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platforms;android-37.0 build-tools;37.0.0 platform-tools'
+          packages: 'platforms;android-37.2 build-tools;37.0.0 platform-tools'
 
       - name: 安装 Android NDK
         run: |
@@ -66,7 +66,7 @@ jobs:
       - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: 9.4.1
+          gradle-version: 9.9.4
 
       - name: 准备 PKCS#12 Release 签名文件
         env:

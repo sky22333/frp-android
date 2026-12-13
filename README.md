@@ -2,7 +2,7 @@
 
 轻量、现代化、原生 Android FRP 客户端。
 
-支持在 Android 设备上运行 FRP，提供配置管理、日志查看、多架构支持以及 Material Design 3 风格界面。
+支持在 Android 设备上运行 FRP，提供配置管理、日志查看、多架构支持以及 Material 3 Expressive 界面。
 
 ## 功能特点
 
@@ -18,7 +18,7 @@
 
 ✅ 支持多架构设备
 
-✅ Material Design 3 界面
+✅ Material 3 Expressive 界面（动态配色 · 弹簧动效）
 
 ✅ 前台服务运行，降低后台被杀概率
 

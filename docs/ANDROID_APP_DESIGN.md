@@ -1,95 +1,57 @@
 # frp Android App
 
-基于同仓 `frplib`（gomobile AAR）的 Android App。内核源码在 `frplib/`，构建产物为 `app/libs/frplib-universal.aar`。
+基于同仓 `frplib`（gomobile → AAR）的单模块 Android App。内核源码在 `frplib/`，构建产物为 `app/libs/frplib-universal.aar`（gitignore，由 `ci/build-frplib.sh` 生成）。
+
+## 技术栈
+
+```text
+AGP 9.5.3 · Gradle 9.9.4 · Kotlin 2.3.21（AGP 内置，无 kotlin-android 插件）
+Compose BOM 2026.12.00 · material3 1.5.0（M3 Expressive）
+Room 2.8.5 · DataStore 1.3.0 · WorkManager 2.12.0 · Navigation 2.10.2
+frp 内核 v0.72.1（gomobile 绑定）· tomlj 2.2.0 · material-kolor 5.0.1
+```
 
 ## 项目结构
-```
+
+```text
 frp-android/
-├─ .github/workflows/
-│  └─ android-release.yml        # 先 gomobile 构建 frplib，再签名 Release APK 并发布
-├─ frplib/                       # Go 内核封装（gomobile → AAR），与 App 同仓维护
-│  ├─ go.mod / go.sum            # 锁定上游 fatedier/frp 版本
-│  └─ *.go                       # start/stop/reload 多实例 API
-├─ app/                          # Android 应用壳层，负责入口、导航、主题、语言切换
-│  ├─ build.gradle.kts           # app 模块 Gradle 配置、frplib 通用 AAR 依赖、ABI splits、签名、Compose 依赖
-│  ├─ libs/                      # frplib-universal.aar（gitignore，由 ci/build-frplib.sh 生成）
-│  └─ src/main/
-│     ├─ AndroidManifest.xml     # 应用声明、MainActivity、图标、主题
-│     ├─ java/.../frpandroid/
-│     │  ├─ FrpAndroidApplication.kt  # Application，初始化周期任务
-│     │  ├─ LocaleController.kt       # 应用语言 Context 包装
-│     │  └─ MainActivity.kt           # Compose 主入口、底部导航、页面路由
-│     └─ res/                    # 应用级资源、启动图标、中英文字符串
-├─ core-frp/                     # frplib 接入层
-│  └─ src/main/java/.../core/frp/
-│     ├─ FrplibBridge.kt         # 反射调用 gomobile 生成的 frplib API
-│     ├─ FrpRuntimeManager.kt    # start/stop/reload/listInstances 运行管理
-│     ├─ FrpModels.kt            # Profile、RuntimeState、Result、Language、主题种子色等模型
-│     ├─ FrpLogSink.kt           # frplib 日志回调接入
-│     └─ TomlValidator.kt        # TOML 配置校验
-├─ core-data/                    # 数据层
-│  └─ src/main/java/.../core/data/
-│     ├─ AppGraph.kt             # 简单依赖入口，提供 Repository
-│     ├─ AppSettings.kt          # DataStore 设置项：主题、语言、自启、日志保留等
-│     ├─ Database.kt             # Room 表、DAO、数据库定义
-│     └─ FrpRepository.kt        # 核心业务编排：配置、运行状态、日志、设置
-├─ core-runtime/                 # 后台运行能力
-│  └─ src/main/java/.../core/runtime/
-│     ├─ FrpForegroundService.kt # 前台服务，承载长期运行的 frp 实例
-│     ├─ BootReceiver.kt         # 开机自启接收器
-│     ├─ NetworkReconnectMonitor.kt # 网络恢复后重连
-│     ├─ FrpRetryWorker.kt       # 启动失败后的 WorkManager 重试
-│     ├─ LogCleanupWorker.kt     # 定期清理过期日志
-│     └─ FrpRuntimePolicy.kt     # 运行/重试策略判断
-├─ core-ui/                      # 公共 UI
-│  └─ src/main/java/.../core/ui/
-│     ├─ FrpTheme.kt             # MaterialKolor 动态配色主题
-│     └─ CommonUi.kt             # 通用列表行、分组标题等组件
-├─ feature-dashboard/            # 控制台页面
-│  └─ DashboardScreen.kt         # 实例概览、启动、停止、重启、停止全部
-├─ feature-profiles/             # 配置列表页面
-│  └─ ProfilesScreen.kt          # 新建、导入、删除、自动启动开关
-├─ feature-editor/               # 配置编辑页面
-│  └─ EditorScreen.kt            # TOML 编辑、校验、保存、保存并重启、TLS 文件管理
-├─ feature-logs/                 # 日志页面
-│  └─ LogsScreen.kt              # 日志筛选、暂停滚动、复制当前筛选日志、清空日志
-├─ feature-settings/             # 设置页面
-│  └─ SettingsScreen.kt          # 后台、自启、电池、主题配色、语言、应用版本、内核版本入口
-├─ ci/                           # CI 辅助脚本
-│  ├─ build-frplib.sh            # gomobile 构建同仓 frplib → app/libs AAR
-│  ├─ validate-frplib.sh         # 校验 frplib AAR 和 gomobile API
-│  └─ collect-apks.sh            # 收集 Release APK 产物
-├─ docs/                         # 文档和迭代记录
-│  ├─ ANDROID_APP_DESIGN.md      # 产品/架构/规范
-│  └─ img/                       # 预览图
-├─ gradle/
-│  ├─ libs.versions.toml         # 统一依赖版本目录
-│  └─ wrapper/                   # Gradle Wrapper
-├─ build.gradle.kts              # 根 Gradle 配置
-├─ settings.gradle.kts           # 模块声明
-├─ gradle.properties             # Gradle/Android 构建参数
-├─ README.md                     # 项目说明
-└─ LICENSE                       # 开源协议
+├─ .github/workflows/android-release.yml   # gomobile 构建 AAR → 签名 Release APK → 发布
+├─ frplib/                                 # Go 内核封装，与 App 同仓
+│  ├─ go.mod / go.sum                      # 锁定上游 fatedier/frp 版本
+│  └─ core.go / client.go / server.go / instance.go / temp.go / log.go / error.go
+├─ app/                                    # 唯一 Android 模块
+│  ├─ build.gradle.kts                     # 依赖、ABI splits、签名、R8
+│  ├─ libs/                                # frplib-universal.aar（gitignore）
+│  └─ src/
+│     ├─ main/AndroidManifest.xml          # 权限、Activity、前台服务、开机接收器
+│     ├─ main/java/com/sky22333/frpandroid/
+│     │  ├─ FrpAndroidApplication.kt       # 恢复自启、日志清理、网络监听
+│     │  ├─ MainActivity.kt                # Compose 入口、导航、系统栏
+│     │  ├─ LocaleController.kt            # 应用级语言包装
+│     │  ├─ frp/                           # 内核接入：Bridge / RuntimeManager / Models / TomlValidator
+│     │  ├─ data/                          # Room、DataStore、Repository、AppGraph、TLS 文件
+│     │  ├─ runtime/                       # 前台服务、Worker、Receiver、权限、重试策略
+│     │  └─ ui/                            # Theme、通用组件、五个页面
+│     ├─ main/res/                         # 中英文字符串、图标、备份规则
+│     └─ test/java/…                       # JVM 单元测试
+├─ ci/                                     # build-frplib / validate-frplib / collect-apks
+├─ docs/                                   # 本文档与预览图
+└─ gradle/libs.versions.toml               # 版本目录
 ```
+
+包结构即分层：`ui → data → frp`，`runtime` 横向依赖 `data`。单模块下不再有 Gradle 层面的架构约束，改由包依赖方向保证。
 
 ## 目标
 
 - 同仓构建 `frplib` AAR，无需手写 JNI、无需外仓下载。
-- 支持官方 `frpc.toml` / `frps.toml`。
-- 支持单实例和多实例。
-- 支持启动、停止、Reload、StopAll。
-- 支持日志回调、日志查看、复制当前筛选日志。
+- 支持官方 `frpc.toml` / `frps.toml`，单实例与多实例。
+- 支持启动、停止、Reload、StopAll，日志回调与查看，配置导入编辑。
 - 支持为配置导入 frp 传输层 TLS 文件。
-- 支持前台服务常驻通知。
-- 支持用户开启后的开机自启。
-- 支持现代 Material Design 3 UI。
-- 使用 MaterialKolor 基于主题配色种子生成配色，跟随系统深色模式。
-- 支持中文和英文，默认跟随系统语言，也可在设置页手动切换。
+- 前台服务常驻通知，用户可开启开机自启。
+- M3 Expressive UI：颜色跟随系统动态取色（壁纸），跟随系统深色模式，中英文切换。
 - 不承诺绕过系统限制，不做隐藏通知和后台静默保活。
 
-包名规范：com.sky22333.frpandroid
-
-应用名称：frp-android
+包名 `com.sky22333.frpandroid`，应用名 `frp-android`。
 
 ## Android 版本策略
 
@@ -99,27 +61,11 @@ targetSdk: 37
 compileSdk: 37
 ```
 
-## 当前的权限、API 与保活策略
+## 权限、API 与保活策略
 
-已使用权限：
+已使用权限：`INTERNET`、`ACCESS_NETWORK_STATE`、`ACCESS_WIFI_STATE`、`ACCESS_LOCAL_NETWORK`（API 37）、`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_SPECIAL_USE`、`POST_NOTIFICATIONS`、`RECEIVE_BOOT_COMPLETED`、`WAKE_LOCK`、`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`。
 
-- `INTERNET`：frp 网络隧道。
-- `ACCESS_NETWORK_STATE`：监听网络恢复和判断默认网络类型。
-- `ACCESS_WIFI_STATE`：息屏保活增强中的 WifiLock。
-- `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_SPECIAL_USE`：持续运行用户配置的 frp 隧道。
-- `POST_NOTIFICATIONS`：Android 13+ 前台服务通知。
-- `RECEIVE_BOOT_COMPLETED`：用户开启后的开机恢复。
-- `WAKE_LOCK`：息屏保活增强中的 WakeLock 和 WifiLock。
-- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`：引导用户手动忽略电池优化。
-
-主要 Android API：
-
-- `ServiceCompat.startForeground(..., FOREGROUND_SERVICE_TYPE_SPECIAL_USE)`、`ContextCompat.startForegroundService()`、`NotificationCompat`：前台服务与持续通知。
-- `ConnectivityManager.NetworkCallback`、`NetworkCapabilities`：网络恢复和 Wi-Fi 默认网络判断。
-- `PowerManager.PARTIAL_WAKE_LOCK`、`WifiManager.WifiLock`：可选息屏保活增强。
-- `BOOT_COMPLETED`、`WorkManager`：开机恢复、失败重试和日志清理。
-- `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`：电池优化引导。
-- `ActivityResultContracts.OpenDocument`、`ContentResolver.openInputStream()`：TOML 与 TLS 文件导入。
+主要 API：`ServiceCompat.startForeground(..., FOREGROUND_SERVICE_TYPE_SPECIAL_USE)`、`ConnectivityManager.NetworkCallback`、`PowerManager.PARTIAL_WAKE_LOCK`、`WifiManager.WifiLock`、`WorkManager`、`ActivityResultContracts.OpenDocument`。
 
 保活策略：
 
@@ -135,19 +81,15 @@ compileSdk: 37
 - 冷启动首屏目标小于 1.5 秒。
 - 首页只加载实例摘要，不加载完整日志。
 - frplib 调用放在 `Dispatchers.IO`。
-- 日志使用固定大小内存缓存。
-- 日志批量写入数据库。
+- 日志固定大小内存缓存（1000 条），批量写入数据库。
 - 日志页面展示当前筛选条件下最近 150 条。
-- 日志用于排查问题；极端日志洪峰超过内存缓存时保留最新待处理日志，不以日志推断实例运行状态。
-- 设置页内核版本仅在用户点击“内核版本”时查询，不在进入页面时触发 native 调用。
-- Compose 列表使用稳定 key。
-- 不在 Composable 内创建重对象。
+- 设置页内核版本仅在用户点击时查询，不在进入页面时触发 native 调用。
+- Compose 列表使用稳定 key；不在 Composable 内创建重对象。
 - 无运行实例时停止前台服务。
-- 默认不使用 WakeLock；仅用户开启息屏保活且存在运行中或停止中的活动实例时，在息屏期间持有。
-- 不做无退避、不可取消或针对明确永久错误的后台无限重试。
+- 默认不使用 WakeLock。
 - 不在主线程读写文件、数据库或调用 frplib。
 - 不在 Service 中保存 Activity / Context 引用。
-- 所有 callback 注册必须有明确生命周期，避免重复注册和泄漏。
+- 所有 callback 注册必须有明确生命周期。
 
 建议限制：
 
@@ -157,89 +99,103 @@ compileSdk: 37
 失败自动重试：默认关闭
 网络变化重连：使用退避策略
 息屏保活：默认关闭
-恢复重试间隔：10 秒、30 秒、1 分钟、2 分钟、5 分钟，之后最多每 10 分钟一次
+重试间隔：10s / 30s / 1min / 2min / 5min，之后最多每 10 分钟一次
 ```
 
-## 耗电优化
+## UI 规范（M3 Expressive）
 
-frp 是长期网络连接，耗电优化必须以“减少无意义工作”为主，而不是试图隐藏后台行为。
+- 主题使用 `MaterialExpressiveTheme` + `MotionScheme.expressive()`，并显式传入 8 级形状阶梯 `FrpShapes`（8/12/18/26/32/36/44/52）。
+  Compose 默认的 `Shapes` 仍是 M3 的 4/8/12/16/28，不覆盖就只是"配了 M3E 主题的 M3 界面"。
+- 排版直接用 Material3 的 15 个 `*Emphasized` 槽位（`titleMediumEmphasized`、`displayMediumEmphasized`…），
+  不再自己 copy 字重造一套"强调字阶"。
+- **只用官方组件，不拿 MD3 现画 M3E 的样子**。当前用到的 M3E 组件：
+  `ShortNavigationBar`（底部导航）、`FloatingActionButtonMenu` + `ToggleFloatingActionButton` + `FloatingActionButtonMenuItem`（新建菜单）、
+  `HorizontalFloatingToolbar`（日志操作）、`SegmentedListItem` + `ListItemDefaults.segmentedShapes`（配置与设置列表）、
+  `MediumFlexibleTopAppBar` / `LargeFlexibleTopAppBar`、`SingleChoiceSegmentedButtonRow`、`LoadingIndicator`、`MaterialShapes.toShape()`、
+  `MenuDefaults`（菜单分组）。
+- 形状一律引用 `MaterialTheme.shapes.*`：卡片 `medium`（18dp）、弹窗/大容器 `extraLarge`（36dp）、输入框与行首图形 `small`（12dp）。
+  页面里不再出现 `RoundedCornerShape`。
+- 分段列表组内留 `Spacing.SegmentGap`（2dp），首尾圆角交给 `segmentedShapes(index, count)`。0 间隙会让中间行退化成一整块灰面，失去分段语义。
+- 应用栏固定在滚动容器外，由 `scrollBehavior` 驱动折叠（不在 LazyColumn 里当 item，否则折叠时机和内容错位）。
+  首页/配置/设置用 medium/large flexible，编辑与日志用 small。
+- 动效只从 `FrpMotion` 取：spatial 管位移/尺寸/形状（可回弹），effects 管颜色/透明度（不过冲）。
+  页面里不写 `tween(时长)`；唯一的例外是顶层 fade-through，它需要精确的 90/210ms 节奏。
+- 卡片内边距 16dp、卡间距 8dp、行内元素 12dp、分组间 24dp，全部来自 `Spacing`，不再有散落 magic number。
+- 强调色只出现在「运行中」与主操作：hero 容器固定 `surfaceContainerLow` + 1dp `outlineVariant` 描边
+  （`surfaceContainerHighest` 是 surface 阶梯里最深的一档，放在页面最上方会比正文和导航栏都重，壁纸取色一深就突兀），
+  彩色只落在 6dp 的仪表环和主按钮上（浅色主题下 surface 各级明度差只有 1–2 L*，纯色块撑不起层级）；
+  分组标题等结构性文本用 `onSurfaceVariant`。
+- **颜色完全跟随系统动态取色**（`dynamicLightColorScheme` / `dynamicDarkColorScheme`），App 不提供任何配色选项。
+  API 24–30 没有系统取色能力，退回 `lightColorScheme()` / `darkColorScheme()` 基线。
+  教训：自己维护种子色+色板时，TonalSpot 会把种子彩度砍掉一大截（#5646D6 → #5C5987），
+  而 `Fidelity`/`Vibrant` 又会让浅色主题的 `primaryContainer` 变成深色块、与官方组件的容器假设冲突；
+  再加上一大块 `primaryContainer` 色面压过内容，最终就是"整页一块一块的紫"。现在不留任何色值常量。
+- 状态在列表里用 `StatusLine`（6dp 圆点 + `labelMedium`），不用带底色的胶囊：胶囊的面积和重量仅次于标题，
+  会把"运行中"这种低信息量的文字做成色块。
+- 环形仪表（`CircularProgressIndicator` + `progress = {}`）只承担"几个在跑 / 一共几个"一个信息，环用 `primary`，数字用 `onPrimaryContainer`。
+- 页面级操作（日志的暂停/复制/清空）放 `TopAppBar` 的 `actions`，扁平图标按钮，不套浮动容器：
+  日志是全屏文本流，底部再压一个浮起胶囊等于在正文上盖一块色板。暂停态只靠图标（PlayArrow）与 `primary` 染色表达。
+  `HorizontalFloatingToolbar` 在紧凑屏上只适合少量控件且内容需要浮层的场景，本项目当前没有这种页面。
+- 页面区域色固定：内容区 `surface`，底部导航 `surfaceContainer`，日志流 `surfaceContainerLowest`，跨断点不换角色。
+- 顶层导航用 fade-through（退出 90ms → 进入 210ms，带 1/32 屏高的上浮）。
+  不再做 shared bounds：它与 fade-through 同时作用于同一次跳转，两个动画都在改尺寸和位置，观感是"抖一下"。
+- 菜单必须锚在触发元素上：`AnchorMenu` 把 trigger 与 `DropdownMenu` 关在同一个 Box 里。
+  直接放进整行 Box，菜单会从行的左上角长出来并盖住下一行。
+- 文本输入统一走 `FrpTextField`（12dp 圆角、`bodyLarge`、可选等宽），不在页面里各写一遍 `OutlinedTextField`。
+- 输入区必须 `imePadding()`；编辑页的操作条否则会被键盘推到屏幕之外。
+- 破坏性操作（删除配置、删除私钥）弹窗的确认按钮用 `error` 色，与"取消"区分权重。
+- 抽象装饰形状只用于图像类元素（空状态底座），不放在文本容器上；hero 时刻全局不超过两处。
 
-要求：
+## 性能约束
 
-- 只有存在运行实例时才启动前台服务。
-- 全部实例停止后立即退出前台服务。
-- 息屏保活默认关闭，仅在用户开启、息屏且存在运行中或停止中的活动实例时持有 WakeLock；默认网络为 Wi-Fi 时同时持有 WifiLock。
-- WifiLock 为尽力而为，不能绕过系统、厂商或用户的 Wi-Fi 与后台限制。
-- 不使用高频定时器轮询状态。
-- 通知只在实例数量变化时更新（Running / Stopping 计数）。
-- 日志批量写入，避免每条日志触发一次数据库写入。
-- 网络变化重连失败后必须使用有上限的退避策略。
-- 失败自动重试默认关闭，由用户手动开启。
-- 后台日志清理使用 WorkManager，避免自建常驻线程。
-- 电池优化只做用户引导，不强制、不反复弹窗。
-
-可选设置：
-
-```text
-失败后自动重试：默认关闭
-网络恢复后重连：默认开启
-息屏保活：默认关闭
-日志保留天数：默认 7 天
-```
+- 列表一律 `LazyColumn` + `items/itemsIndexed(key, contentType)`；`Profiles` 不再把整组塞进一个 `item`，行数增长时保持虚拟化。
+- 日志流不做逐条 `animateItem()`，追加时用 `scrollToItem` 瞬时定位，避免动画互相打断。
+- 主题只订阅 `themeSeedColor`（`map{}.distinctUntilChanged()`），任何其它设置项变动不重建整棵 UI。
+- 高频构建的选项列表用 `remember` 缓存，避免每次重组重新分配。
+- 日志写入走 `Channel(DROP_OLDEST)` + 750ms/100 条批量；`logs` 表按 time/level/type/instanceId 建索引。
 
 ## 开发规范
 
-- 所有 AAR 调用集中在 `core-frp`。
-- 所有 Service/Receiver 逻辑集中在 `core-runtime`。
-- UI 只消费 ViewModel state。
+- 所有 AAR 调用集中在 `frp` 包。
+- 所有 Service/Receiver 逻辑集中在 `runtime` 包。
+- UI 通过 Repository 暴露的 Flow 或 ViewModel state 消费数据。
 - 错误码和错误消息分开解析。
 - 敏感字段不写入日志。
 - TLS 文件通过系统文件选择器导入到配置专属应用私有目录，不保存 URI、私钥内容或额外数据库状态。
-- TLS 文件管理仅提供受信任 CA、本端证书和本端私钥的固定路径；TOML 仍是唯一配置来源。
-- TLS 文件目录排除 Android 云备份和设备迁移，避免私钥离开当前设备。
-- 新依赖必须说明用途。
-- Compose 使用 BOM。
-- 依赖版本放在 Version Catalog。
+- TOML 始终是唯一配置来源。
+- TLS 文件目录排除 Android 云备份和设备迁移。
+- 新依赖必须说明用途；版本放 Version Catalog；Compose 使用 BOM。
 - 不使用即将弃用或已废弃的 Android API。
-- 每次升级 targetSdk 前检查 Android 官方行为变更。
-- 对低版本 Android 使用兼容封装，不在业务代码到处写 SDK 判断。
 
-弃用 API 规避：
+弃用规避：
 
-- 不使用旧版 `startActivityForResult`，使用 Activity Result API。
-- 不使用旧版外部存储直读写，使用 Storage Access Framework 或 MediaStore。
-- 不使用已废弃通知 API，通知通过 `NotificationCompat` 和 channel 管理。
-- 不使用 AsyncTask，使用 Kotlin Coroutine / WorkManager。
-- 不使用 LocalBroadcastManager，使用 Flow / repository state。
+- 使用 Activity Result API，不用 `startActivityForResult`。
+- 使用 Storage Access Framework 或 MediaStore，不直读写外部存储。
+- 通知走 `NotificationCompat` 与 channel。
+- 使用 Coroutine / WorkManager，不用 AsyncTask。
+- 使用 Flow / repository state，不用 LocalBroadcastManager。
 - 不使用 Material 2 组件作为主 UI。
-- 不使用后台 Service 伪装常驻，长期运行必须走前台服务和可见通知。
 
 旧版本兼容：
 
 - Android 13 以下不请求 `POST_NOTIFICATIONS`。
 - Android 13+ 首次启动前台服务前引导通知权限。
 - Android 14+ 声明并校验前台服务类型。
+- API 37+ 请求 `ACCESS_LOCAL_NETWORK`。
 - Android 12+ 处理后台启动前台服务限制。
-- Android 8+ 创建通知 channel。
-- Android 6+ 提供电池优化引导。
 - 开机自启失败时记录 pendingStart，用户打开 App 后提示恢复。
 
 ## 维护规范
 
-迭代准则：
-
-- 功能必须完整闭环、生产可用，不以实验、演示或临时代码为交付目标。
-- 实现必须直击需求根因，优先复用现有项目结构和已有组件。
+- 功能必须完整闭环、生产可用，不以实验或临时代码为交付目标。
+- 实现直击需求根因，优先复用现有结构与组件。
 - 不堆砌兜底逻辑，不用大量分支掩盖不清晰的状态设计。
-- 代码量保持必要且最少。
-- 不新增重复抽象、重复状态、重复入口或重复校验。
-- 引入新实现时，必须同步删除被替代的旧实现、旧文案、旧状态和无用代码。
+- 代码量保持必要且最少；引入新实现时同步删除被替代的旧实现与旧文案。
 - 不保留死代码、过时注释、废弃开关和无人使用的兼容层。
-- 开发前先阅读当前源码、已有 docs、相关依赖实际 API 和官方文档。
-- 不凭空猜测，不依据过时博客或旧文档做实现决策。
+- 开发前先读现有源码、docs 与依赖真实 API；不凭猜测实现。
 - 设计、文档、代码、测试必须描述同一个真实行为。
 
-发布前检查：
+## 发布前检查
 
 ```text
 官方 frpc.toml 启动
@@ -254,14 +210,14 @@ StopAll 能停止全部实例
 开机自启失败时提示正确
 Android 低版本 smoke test
 Android 14+ 前台服务类型检查
-Android 17 preview smoke test
+深色 / 浅色主题与中英文切换
 ```
 
 ## 资料来源
 
+- Material 3 Expressive：<https://m3.material.io/blog/building-with-m3-expressive>
 - Material 3 Compose：<https://developer.android.com/develop/ui/compose/designsystems/material3>
 - Foreground service types：<https://developer.android.com/develop/background-work/services/fgs/service-types>
-- Android 14 foreground service type requirement：<https://developer.android.com/about/versions/14/changes/fgs-types-required>
 - Android 15 behavior changes：<https://developer.android.com/about/versions/15/behavior-changes-15>
 - Notification runtime permission：<https://developer.android.com/develop/ui/views/notifications/notification-permission>
 - Android Gradle Plugin release notes：<https://developer.android.com/build/releases/gradle-plugin>

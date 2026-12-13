@@ -1,16 +1,23 @@
+# Gradle / IDE
 .gradle/
 .idea/
+.kotlin/
 *.iml
+local.properties
+gradle/gradle-daemon-jvm.properties
+
+# 构建产物
 build/
 captures/
-local.properties
-app/build/
-core-*/build/
-feature-*/build/
 *.apk
 *.aab
 .tools/
+
+# frp 内核 AAR 由 ci/build-frplib.sh 现场生成，不进版本库
 app/libs/frplib-universal.aar
 app/libs/frplib-universal-sources.jar
 frplib/dist/
-gradle/gradle-daemon-jvm.properties
+
+# 本地工作产物（截图、日志、临时脚本）
+.workbuddy/
+*.miora

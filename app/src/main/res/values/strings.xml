@@ -1,10 +1,134 @@
 <resources>
     <string name="app_name">frp-android</string>
+
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_profiles">Profiles</string>
     <string name="nav_logs">Logs</string>
     <string name="nav_settings">Settings</string>
-    <string name="app_title">frp console</string>
+
+    <string name="action_more">More</string>
+    <string name="action_restore">Restore</string>
+
+    <string name="action_cancel">Cancel</string>
     <string name="navigate_back">Back</string>
-    <string name="editor_screen_title">Edit profile</string>
+
+    <string name="status_running">Running</string>
+    <string name="status_stopping">Stopping</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_failed">Failed</string>
+
+
+    <string name="dashboard_title">Tunnels</string>
+    <string name="dashboard_summary_active">%1$d running</string>
+    <string name="dashboard_summary_idle">No tunnel running</string>
+    <string name="dashboard_hero_label">Tunnels running</string>
+    <plurals name="dashboard_hero_total">
+        <item quantity="one">%1$d tunnel in total</item>
+        <item quantity="other">%1$d tunnels in total</item>
+    </plurals>
+    <string name="dashboard_start">Start</string>
+    <string name="dashboard_stop">Stop</string>
+    <string name="dashboard_restart">Restart</string>
+    <string name="dashboard_stop_all">Stop all</string>
+    <string name="dashboard_empty_title">No tunnels yet</string>
+    <string name="dashboard_empty_body">Create an frpc or frps profile, then start it here.</string>
+    <string name="dashboard_create">Create profile</string>
+
+    <string name="profiles_title">Profiles</string>
+    <plurals name="profiles_summary">
+        <item quantity="one">%1$d profile</item>
+        <item quantity="other">%1$d profiles</item>
+    </plurals>
+    <string name="profiles_new">New</string>
+    <string name="profiles_new_frpc">frpc client</string>
+    <string name="profiles_new_frps">frps server</string>
+    <string name="profiles_import">Import TOML</string>
+    <string name="profiles_delete">Delete</string>
+    <string name="profiles_delete_message">Delete “%1$s”? A running tunnel is stopped first, and the profile is kept if stopping fails.</string>
+    <string name="profiles_empty_title">No profiles</string>
+    <string name="profiles_empty_body">Create an frpc or frps profile to get started.</string>
+    <string name="profiles_auto_start">Auto start</string>
+    <string name="profiles_manual_start">Manual start</string>
+
+    <string name="editor_new_title">New profile</string>
+    <string name="editor_edit_title">Edit profile</string>
+    <string name="editor_name">Name</string>
+    <string name="editor_toml">TOML</string>
+    <string name="editor_validate">Validate</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_save_restart">Save and restart</string>
+    <string name="editor_valid">TOML is valid</string>
+    <string name="editor_missing">This profile no longer exists</string>
+    <string name="editor_name_required">Profile name is required</string>
+    <string name="editor_tls_files">TLS files</string>
+    <string name="editor_tls_import">Import</string>
+    <string name="editor_tls_empty">No TLS file imported for this profile.</string>
+    <string name="editor_tls_trusted_ca">Trusted CA</string>
+    <string name="editor_tls_certificate">Local certificate</string>
+    <string name="editor_tls_private_key">Local private key</string>
+    <string name="editor_tls_copy_path">Copy path</string>
+    <string name="editor_tls_delete">Delete file</string>
+    <string name="editor_tls_imported">TLS file imported, path copied</string>
+    <string name="editor_tls_open_failed">Unable to open the selected file</string>
+    <string name="editor_tls_deleted">TLS file deleted, remove its path from the TOML</string>
+    <string name="editor_tls_delete_failed">Unable to delete the TLS file</string>
+    <string name="editor_tls_path_copied">TLS file path copied</string>
+    <string name="editor_tls_delete_private_key">Delete private key?</string>
+    <string name="editor_tls_delete_private_key_message">The private key file is deleted permanently.</string>
+
+    <string name="logs_title">Logs</string>
+    <string name="logs_all">All</string>
+    <string name="logs_keyword">Filter text</string>
+    <string name="logs_pause">Pause</string>
+    <string name="logs_resume">Resume</string>
+    <string name="logs_copy">Copy</string>
+    <string name="logs_clear">Clear</string>
+    <string name="logs_empty_title">No logs yet</string>
+    <string name="logs_empty_body">Logs appear here once a tunnel starts.</string>
+    <plurals name="logs_copied">
+        <item quantity="one">%1$d log entry copied</item>
+        <item quantity="other">%1$d log entries copied</item>
+    </plurals>
+    <string name="logs_nothing_to_copy">Nothing to copy</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_background">Background</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_logs">Logs</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_boot_start">Start on boot</string>
+    <string name="settings_boot_start_hint">Restore auto-start tunnels after reboot</string>
+    <string name="settings_network_reconnect">Reconnect on network recovery</string>
+    <string name="settings_auto_retry">Retry after a failed start</string>
+    <string name="settings_screen_off_keep_alive">Keep alive while screen off</string>
+    <string name="settings_screen_off_keep_alive_hint">Holds a wake lock only while a tunnel is active</string>
+    <string name="settings_notifications">Notification settings</string>
+    <string name="settings_battery">Battery optimization</string>
+    <string name="settings_battery_allowed">Ignored for this app</string>
+    <string name="settings_battery_restricted">May restrict background tunnels</string>
+        <string name="settings_language">Language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_chinese">Chinese</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_log_retention">Log retention</string>
+    <plurals name="settings_log_retention_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="settings_kernel_version">Kernel version</string>
+    <string name="settings_kernel_version_hint">Tap to load</string>
+    <string name="settings_app_version">App version</string>
+    <string name="settings_pending_start">Boot recovery pending</string>
+    <string name="settings_pending_start_hint">Tap to restore eligible tunnels</string>
+
+
+    <string name="notification_channel_name">frp runtime</string>
+    <string name="notification_running_title">frp is running</string>
+    <plurals name="notification_running_content">
+        <item quantity="one">%1$d instance running</item>
+        <item quantity="other">%1$d instances running</item>
+    </plurals>
+    <string name="notification_open_app">Open app</string>
+    <string name="notification_stop_all">Stop all</string>
+    <string name="notification_view_logs">View logs</string>
 </resources>

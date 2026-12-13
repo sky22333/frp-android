@@ -16,15 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "frp-android"
 
-include(
-    ":app",
-    ":core-frp",
-    ":core-runtime",
-    ":core-data",
-    ":core-ui",
-    ":feature-dashboard",
-    ":feature-profiles",
-    ":feature-editor",
-    ":feature-logs",
-    ":feature-settings",
-)
+include(":app")
