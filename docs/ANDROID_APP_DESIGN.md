@@ -130,6 +130,11 @@ compileSdk: 37
   （`surfaceContainerHighest` 是 surface 阶梯里最深的一档，放在页面最上方会比正文和导航栏都重，壁纸取色一深就突兀），
   彩色只落在 6dp 的仪表环和主按钮上（浅色主题下 surface 各级明度差只有 1–2 L*，纯色块撑不起层级）；
   分组标题等结构性文本用 `onSurfaceVariant`。
+- 系统栏（状态栏与三键导航）一律透明：`SystemBarStyle.auto(0, 0)` + `isNavigationBarContrastEnforced = false`，
+  `Surface` 铺满窗口，栏区直接透出页面底色。不这样做时系统会在三键导航区叠一层对比度遮罩，
+  页面底部出现一条比正文更深/更浅的带，切页时还会因底色不同而跳变。
+  API 24–28 的三键导航由系统强制半透明黑，平台层面移不掉。
+
 - **颜色完全跟随系统动态取色**（`dynamicLightColorScheme` / `dynamicDarkColorScheme`），App 不提供任何配色选项。
   API 24–30 没有系统取色能力，退回 `lightColorScheme()` / `darkColorScheme()` 基线。
   教训：自己维护种子色+色板时，TonalSpot 会把种子彩度砍掉一大截（#5646D6 → #5C5987），

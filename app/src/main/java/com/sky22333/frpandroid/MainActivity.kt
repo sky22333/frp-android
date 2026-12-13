@@ -52,7 +52,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -103,19 +102,19 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** 系统栏透明：页面底色直接透出，系统不再叠对比度遮罩。 */
 @Composable
 private fun ApplySystemBars() {
     val view = LocalView.current
-    // 系统栏跟随页面底色，避免出现色差。
-    val backgroundArgb = MaterialTheme.colorScheme.surface.toArgb()
     val darkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     SideEffect {
         if (!view.isInEditMode) {
             view.context.findActivity()?.let { activity ->
                 activity.enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(backgroundArgb, backgroundArgb) { darkMode },
-                    navigationBarStyle = SystemBarStyle.auto(backgroundArgb, backgroundArgb) { darkMode },
+                    statusBarStyle = SystemBarStyle.auto(TRANSPARENT_BAR, TRANSPARENT_BAR) { darkMode },
+                    navigationBarStyle = SystemBarStyle.auto(TRANSPARENT_BAR, TRANSPARENT_BAR) { darkMode },
                 )
+                // 三键导航区默认会被系统叠一层对比度遮罩（比页面深一档），显式关掉。
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     activity.window.isNavigationBarContrastEnforced = false
                 }
@@ -123,6 +122,8 @@ private fun ApplySystemBars() {
         }
     }
 }
+
+private const val TRANSPARENT_BAR = 0
 
 private tailrec fun Context.findActivity(): ComponentActivity? =
     when (this) {
