@@ -130,6 +130,11 @@ compileSdk: 37
   （`surfaceContainerHighest` 是 surface 阶梯里最深的一档，放在页面最上方会比正文和导航栏都重，壁纸取色一深就突兀），
   彩色只落在 6dp 的仪表环和主按钮上（浅色主题下 surface 各级明度差只有 1–2 L*，纯色块撑不起层级）；
   分组标题等结构性文本用 `onSurfaceVariant`。
+- 胶囊随滚动收起/展开：`NestedScrollConnection.onPostScroll` 只认 `consumed.y`——内容真的滚了才切换，
+  首页这种不足一屏的页面拖动不会误收起；下滑累积 12dp 收起，上滑立即展开，换页重置为可见。
+  胶囊是浮层，收起走 `AnimatedVisibility` 的位移 + 淡出，不牵动内容布局；
+  列表底部 `FloatingClearance` 固定不变，否则收起时 padding 变小会让滚动位置跳动。
+
 - 系统栏（状态栏与三键导航）一律透明：`SystemBarStyle.auto(0, 0)` + `isNavigationBarContrastEnforced = false`，
   `Surface` 铺满窗口，栏区直接透出页面底色。不这样做时系统会在三键导航区叠一层对比度遮罩，
   页面底部出现一条比正文更深/更浅的带，切页时还会因底色不同而跳变。

@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
@@ -17,6 +18,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +44,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -52,6 +56,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -142,6 +150,29 @@ private fun FrpApp(
     val currentRoute = backStack?.destination?.route
     val showBottomBar = Screen.topLevel.any { it.route == currentRoute }
 
+    // 下滑收起、上滑出现的胶囊状态；阈值 12dp，避免微小抖动就切换。
+    val navBar = remember { NavBarScrollState() }
+    val hideThreshold = with(LocalDensity.current) { 12.dp.toPx() }
+    val hideOnScroll = remember(navBar, hideThreshold) {
+        object : NestedScrollConnection {
+            // 用 onPostScroll + consumed：内容真的滚动了才切换，
+            // 内容不足一屏的页面（首页）被拖动时 consumed 为 0，胶囊保持原状。
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (source == NestedScrollSource.UserInput && consumed.y != 0f) {
+                    navBar.onScroll(consumed.y, hideThreshold)
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    // 换页回到可见，避免在下一页看到一条已被收起、又在半途滑入的胶囊。
+    LaunchedEffect(currentRoute) { navBar.reset() }
+
     // 深链入口只消费一次：消费后清空，避免返回时又被拉回日志页。
     LaunchedEffect(startDestination) {
         if (startDestination == null) return@LaunchedEffect
@@ -160,7 +191,8 @@ private fun FrpApp(
                     .fillMaxSize()
                     // 内容延伸到胶囊下方，滚动时从浮层下穿过；只避手势条。
                     .navigationBarsPadding()
-                    .clipToBounds(),
+                    .clipToBounds()
+                    .nestedScroll(hideOnScroll),
                 // fade-through：先淡出 90ms，再淡入 210ms。
                 enterTransition = { fadeThroughIn() },
                 exitTransition = { fadeThroughOut() },
@@ -171,11 +203,14 @@ private fun FrpApp(
             }
         }
 
-        if (showBottomBar) {
-            FrpNavigationBar(
-                navController = navController,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+        AnimatedVisibility(
+            visible = showBottomBar && navBar.visible,
+            // 胶囊是浮层、不占布局，收起时只做位移与淡出，不牵动内容。
+            enter = slideInVertically(animationSpec = FrpMotion.spatial()) { it } + fadeIn(),
+            exit = slideOutVertically(animationSpec = FrpMotion.spatial()) { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            FrpNavigationBar(navController)
         }
     }
 }
@@ -208,17 +243,14 @@ private fun NavGraphBuilder.frpGraph(navController: NavHostController) {
 /** 底部浮动胶囊：外层是 M3E 浮动工具栏，选中项换成实心圆钮。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FrpNavigationBar(
-    navController: NavHostController,
-    modifier: Modifier = Modifier,
-) {
+private fun FrpNavigationBar(navController: NavHostController) {
     val backStack by navController.currentBackStackEntryAsState()
     val currentDestination = backStack?.destination
     // DrawScope 里读不到 MaterialTheme，颜色先在这里取。
     val outline = MaterialTheme.colorScheme.outlineVariant
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             // 16dp 而不是 10dp：配置页的 FAB 距内容底 16dp，胶囊再贴太近会被 FAB 压住上缘。
@@ -310,6 +342,29 @@ private fun fadeThroughIn(): EnterTransition =
         slideInVertically(tween(FadeInDuration, delayMillis = FadeOutDuration)) { it / 32 }
 
 private fun fadeThroughOut(): ExitTransition = fadeOut(tween(FadeOutDuration))
+
+/** 下滑收起、上滑展开：只累积拖动距离，阈值外的方向反转立刻生效。 */
+private class NavBarScrollState {
+    var visible by mutableStateOf(true)
+        private set
+
+    private var downward = 0f
+
+    fun onScroll(distanceY: Float, threshold: Float) {
+        if (distanceY > 0f) {
+            downward = 0f
+            visible = true
+        } else {
+            downward += distanceY
+            if (downward < -threshold) visible = false
+        }
+    }
+
+    fun reset() {
+        downward = 0f
+        visible = true
+    }
+}
 
 private sealed class Screen(
     val route: String,
