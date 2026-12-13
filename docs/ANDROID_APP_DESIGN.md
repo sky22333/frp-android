@@ -117,9 +117,11 @@ compileSdk: 37
   页面里不再出现 `RoundedCornerShape`。
 - 分段列表组内留 `Spacing.SegmentGap`（2dp），首尾圆角交给 `segmentedShapes(index, count)`。0 间隙会让中间行退化成一整块灰面，失去分段语义。
 - 应用栏固定在滚动容器外，由 `scrollBehavior` 驱动折叠（不在 LazyColumn 里当 item，否则折叠时机和内容错位）。
-- 底部导航是浮起胶囊：`HorizontalFloatingToolbar` 的容器色显式抬到 `surfaceContainerHigh`
-  （默认 `surfaceContainer` 与页面底只差 1–2 L*，轮廓全靠阴影）；选中项是 40dp 实心圆 + `primary`，图标 21→24dp 过渡。
-  胶囊距底 16dp，避免与配置页 FAB 互压；底栏在编辑页隐藏。
+- 底部导航是浮起胶囊：`HorizontalFloatingToolbar` 容器色 `surfaceContainerHigh` + 80% 不透明度 + 1dp `outlineVariant` 描边，
+  选中项是 40dp 实心圆 + `primary`，图标 21→24dp 过渡。NavHost 不为它留位（只避手势条），
+  内容从胶囊下方穿过；各页列表底部留 `Spacing.FloatingClearance`（96dp），保证最后一项能滚出胶囊。
+  Compose 没有官方背景模糊 API，所以是"半透明"而非真正的磨砂；要真磨砂需引第三方 backdrop 库。
+  胶囊距底 16dp，配置页 FAB 用同一净空上移；底栏在编辑页隐藏。
   首页/配置/设置用 medium/large flexible，编辑与日志用 small。
 - 动效只从 `FrpMotion` 取：spatial 管位移/尺寸/形状（可回弹），effects 管颜色/透明度（不过冲）。
   页面里不写 `tween(时长)`；唯一的例外是顶层 fade-through，它需要精确的 90/210ms 节奏。

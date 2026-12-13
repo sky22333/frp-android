@@ -71,7 +71,7 @@ object Spacing {
     /** 分段列表组内行距：靠这 2dp 露出每行圆角。 */
     val SegmentGap = 2.dp
 
-    /** 列表底部净空：避开浮动 FAB。 */
+    /** 列表底部净空：避开底部浮起的胶囊。 */
     val FloatingClearance = 96.dp
 }
 

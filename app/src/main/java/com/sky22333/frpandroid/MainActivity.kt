@@ -19,7 +19,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -37,7 +36,7 @@ import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -46,7 +45,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -146,26 +150,31 @@ private fun FrpApp(
         onDestinationConsumed()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = { if (showBottomBar) FrpNavigationBar(navController) },
-    ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Dashboard.route,
-            modifier = Modifier
-                .fillMaxSize()
-                // padding 只缩布局不裁剪绘制，不加 clip 会画到导航栏下面。
-                .padding(bottom = padding.calculateBottomPadding())
-                .clipToBounds(),
-            // fade-through：先淡出 90ms，再淡入 210ms。
-            enterTransition = { fadeThroughIn() },
-            exitTransition = { fadeThroughOut() },
-            popEnterTransition = { fadeThroughIn() },
-            popExitTransition = { fadeThroughOut() },
-        ) {
-            frpGraph(navController)
+    Box(modifier = Modifier.fillMaxSize()) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            NavHost(
+                navController = navController,
+                startDestination = Screen.Dashboard.route,
+                modifier = Modifier
+                    .fillMaxSize()
+                    // 内容延伸到胶囊下方，滚动时从浮层下穿过；只避手势条。
+                    .navigationBarsPadding()
+                    .clipToBounds(),
+                // fade-through：先淡出 90ms，再淡入 210ms。
+                enterTransition = { fadeThroughIn() },
+                exitTransition = { fadeThroughOut() },
+                popEnterTransition = { fadeThroughIn() },
+                popExitTransition = { fadeThroughOut() },
+            ) {
+                frpGraph(navController)
+            }
+        }
+
+        if (showBottomBar) {
+            FrpNavigationBar(
+                navController = navController,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }
@@ -198,12 +207,17 @@ private fun NavGraphBuilder.frpGraph(navController: NavHostController) {
 /** 底部浮动胶囊：外层是 M3E 浮动工具栏，选中项换成实心圆钮。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FrpNavigationBar(navController: NavHostController) {
+private fun FrpNavigationBar(
+    navController: NavHostController,
+    modifier: Modifier = Modifier,
+) {
     val backStack by navController.currentBackStackEntryAsState()
     val currentDestination = backStack?.destination
+    // DrawScope 里读不到 MaterialTheme，颜色先在这里取。
+    val outline = MaterialTheme.colorScheme.outlineVariant
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             // 16dp 而不是 10dp：配置页的 FAB 距内容底 16dp，胶囊再贴太近会被 FAB 压住上缘。
@@ -212,12 +226,23 @@ private fun FrpNavigationBar(navController: NavHostController) {
     ) {
         HorizontalFloatingToolbar(
             expanded = true,
-            // 默认容器色是 surfaceContainer，和页面底只差 1–2 L*，浮起感全靠阴影；
-            // 抬到 High 一档，胶囊轮廓在浅色主题下也看得清。
+            // 半透明：内容从胶囊下滚过时能透出来。底色抬到 High 一档，
+            // 否则半透明后与页面几乎同色，只剩阴影能看出轮廓。
             colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
                 toolbarContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
+            // 半透明底上补一圈 hairline：内容从下面经过时边界才不会糊掉。
+            modifier = Modifier.drawWithContent {
+                drawContent()
+                drawRoundRect(
+                    color = outline,
+                    topLeft = Offset(0.5f, 0.5f),
+                    size = Size(size.width - 1f, size.height - 1f),
+                    cornerRadius = CornerRadius(size.height / 2f),
+                    style = Stroke(1.dp.toPx()),
+                )
+            },
         ) {
             Screen.topLevel.forEach { screen ->
                 NavPill(

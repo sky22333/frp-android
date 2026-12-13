@@ -224,8 +224,10 @@ fun ProfilesScreen(
                         )
                     }
                 },
-                // 组件自带 16dp 安全边距，外层不能再叠，否则与内容边距错位。
-                modifier = Modifier.align(Alignment.BottomEnd),
+                // 组件自带 16dp 安全边距，补足到统一净空，避开浮起的胶囊。
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = Spacing.FloatingClearance - 16.dp),
                 // 右对齐：三项宽度不同，左对齐会露出参差的圆角右缘。
                 horizontalAlignment = Alignment.End,
             ) {

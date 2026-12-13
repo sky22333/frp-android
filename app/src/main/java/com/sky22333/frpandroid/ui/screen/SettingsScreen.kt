@@ -102,7 +102,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(bottom = Spacing.SectionGap),
+            contentPadding = PaddingValues(bottom = Spacing.FloatingClearance),
         ) {
             item(key = "background", contentType = "group") {
                 SettingsGroup(stringResource(R.string.settings_section_background)) {

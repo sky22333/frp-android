@@ -135,8 +135,8 @@ fun DashboardScreen(
                 start = Spacing.Screen,
                 end = Spacing.Screen,
                 top = Spacing.CardGap,
-                // 首页没有浮层，不需要给底部让净空。
-                bottom = Spacing.SectionGap,
+                // 让开浮起的胶囊。
+                bottom = Spacing.FloatingClearance,
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.CardGap),
         ) {

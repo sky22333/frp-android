@@ -198,7 +198,7 @@ fun LogsScreen(modifier: Modifier = Modifier) {
                         start = Spacing.Screen,
                         end = Spacing.Screen,
                         top = Spacing.CardGap,
-                        bottom = Spacing.SectionGap,
+                        bottom = Spacing.FloatingClearance,
                     ),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
