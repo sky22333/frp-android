@@ -109,14 +109,17 @@ compileSdk: 37
 - 排版直接用 Material3 的 15 个 `*Emphasized` 槽位（`titleMediumEmphasized`、`displayMediumEmphasized`…），
   不再自己 copy 字重造一套"强调字阶"。
 - **只用官方组件，不拿 MD3 现画 M3E 的样子**。当前用到的 M3E 组件：
-  `ShortNavigationBar`（底部导航）、`FloatingActionButtonMenu` + `ToggleFloatingActionButton` + `FloatingActionButtonMenuItem`（新建菜单）、
-  `HorizontalFloatingToolbar`（日志操作）、`SegmentedListItem` + `ListItemDefaults.segmentedShapes`（配置与设置列表）、
+  `HorizontalFloatingToolbar`（底部浮动胶囊导航）、`FloatingActionButtonMenu` + `ToggleFloatingActionButton` + `FloatingActionButtonMenuItem`（新建菜单）、
+  `SegmentedListItem` + `ListItemDefaults.segmentedShapes`（配置与设置列表）、
   `MediumFlexibleTopAppBar` / `LargeFlexibleTopAppBar`、`SingleChoiceSegmentedButtonRow`、`LoadingIndicator`、`MaterialShapes.toShape()`、
   `MenuDefaults`（菜单分组）。
 - 形状一律引用 `MaterialTheme.shapes.*`：卡片 `medium`（18dp）、弹窗/大容器 `extraLarge`（36dp）、输入框与行首图形 `small`（12dp）。
   页面里不再出现 `RoundedCornerShape`。
 - 分段列表组内留 `Spacing.SegmentGap`（2dp），首尾圆角交给 `segmentedShapes(index, count)`。0 间隙会让中间行退化成一整块灰面，失去分段语义。
 - 应用栏固定在滚动容器外，由 `scrollBehavior` 驱动折叠（不在 LazyColumn 里当 item，否则折叠时机和内容错位）。
+- 底部导航是浮起胶囊：`HorizontalFloatingToolbar` 的容器色显式抬到 `surfaceContainerHigh`
+  （默认 `surfaceContainer` 与页面底只差 1–2 L*，轮廓全靠阴影）；选中项是 40dp 实心圆 + `primary`，图标 21→24dp 过渡。
+  胶囊距底 16dp，避免与配置页 FAB 互压；底栏在编辑页隐藏。
   首页/配置/设置用 medium/large flexible，编辑与日志用 small。
 - 动效只从 `FrpMotion` 取：spatial 管位移/尺寸/形状（可回弹），effects 管颜色/透明度（不过冲）。
   页面里不写 `tween(时长)`；唯一的例外是顶层 fade-through，它需要精确的 90/210ms 节奏。

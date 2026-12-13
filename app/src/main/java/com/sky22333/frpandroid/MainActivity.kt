@@ -11,38 +11,49 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -52,6 +63,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.sky22333.frpandroid.runtime.FrpForegroundService
 import com.sky22333.frpandroid.ui.FrpAndroidTheme
+import com.sky22333.frpandroid.ui.FrpMotion
 import com.sky22333.frpandroid.ui.screen.DashboardScreen
 import com.sky22333.frpandroid.ui.screen.EditorScreen
 import com.sky22333.frpandroid.ui.screen.LogsScreen
@@ -183,29 +195,85 @@ private fun NavGraphBuilder.frpGraph(navController: NavHostController) {
     }
 }
 
+/** 底部浮动胶囊：外层是 M3E 浮动工具栏，选中项换成实心圆钮。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FrpNavigationBar(navController: NavHostController) {
     val backStack by navController.currentBackStackEntryAsState()
     val currentDestination = backStack?.destination
-    // M3E 短导航栏，选中指示器由官方组件负责。
-    ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-        Screen.topLevel.forEach { screen ->
-            ShortNavigationBarItem(
-                selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
-                onClick = {
-                    navController.navigate(screen.route) {
-                        popUpTo(Screen.Dashboard.route) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-                icon = { Icon(screen.icon, contentDescription = null) },
-                label = { Text(stringResource(screen.labelRes)) },
-            )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            // 16dp 而不是 10dp：配置页的 FAB 距内容底 16dp，胶囊再贴太近会被 FAB 压住上缘。
+            .padding(bottom = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        HorizontalFloatingToolbar(
+            expanded = true,
+            // 默认容器色是 surfaceContainer，和页面底只差 1–2 L*，浮起感全靠阴影；
+            // 抬到 High 一档，胶囊轮廓在浅色主题下也看得清。
+            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                toolbarContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        ) {
+            Screen.topLevel.forEach { screen ->
+                NavPill(
+                    icon = screen.icon,
+                    label = stringResource(screen.labelRes),
+                    selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                    onClick = {
+                        navController.navigate(screen.route) {
+                            popUpTo(Screen.Dashboard.route) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
         }
     }
 }
+
+@Composable
+private fun NavPill(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val container by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = FrpMotion.effects(),
+        label = "navContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = FrpMotion.effects(),
+        label = "navContent",
+    )
+    val iconSize by animateDpAsState(
+        targetValue = if (selected) 24.dp else 21.dp,
+        animationSpec = FrpMotion.spatial(),
+        label = "navIconSize",
+    )
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(NavPillSize)
+            .background(container, CircleShape),
+    ) {
+        Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(iconSize))
+    }
+}
+
+private val NavPillSize = 40.dp
 
 /** fade-through 节奏，合计 300ms（M3 medium2）。 */
 private const val FadeOutDuration = 90
