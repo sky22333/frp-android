@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -28,7 +27,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FileOpen
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -37,11 +36,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -90,6 +86,8 @@ data class EditorUiState(
     val busy: Boolean = false,
     val tlsFiles: List<TlsFileInfo> = emptyList(),
     val saved: Boolean = false,
+    /** 实例正在运行：此时保存会走 reload，"仅保存"才是有意义的第二选项。 */
+    val active: Boolean = false,
 )
 
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
@@ -102,12 +100,14 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val profile = withContext(Dispatchers.IO) { repository.getProfile(profileId) }
             val tlsFiles = withContext(Dispatchers.IO) { profile?.let { repository.getTlsFiles(it.id) }.orEmpty() }
+            val active = withContext(Dispatchers.IO) { repository.isProfileActive(profileId) }
             mutableState.update {
                 it.copy(
                     profile = profile,
                     name = profile?.name.orEmpty(),
                     toml = profile?.toml.orEmpty(),
                     tlsFiles = tlsFiles,
+                    active = active,
                 )
             }
         }
@@ -253,6 +253,16 @@ fun EditorScreen(
                     )
                 }
             },
+            actions = {
+                if (state.profile != null) {
+                    SaveActions(
+                        active = state.active,
+                        busy = state.busy,
+                        onSave = { viewModel.save(restart = false) },
+                        onSaveAndRestart = { viewModel.save(restart = true) },
+                    )
+                }
+            },
         )
 
         if (state.profile == null) {
@@ -269,7 +279,6 @@ fun EditorScreen(
                 onNameChange = viewModel::setName,
                 onTomlChange = viewModel::setToml,
                 onValidate = viewModel::validate,
-                onSaveAndRestart = { viewModel.save(restart = true) },
                 onImportRole = { role ->
                     pendingRole = role
                     filePicker.launch(arrayOf("*/*"))
@@ -282,13 +291,6 @@ fun EditorScreen(
                 onDelete = { role ->
                     if (role == TlsFileRole.PrivateKey) deleteRole = role else viewModel.deleteTls(role)
                 },
-            )
-
-            // 主操作固定在底部，随 imePadding 上移。
-            EditorActionBar(
-                busy = state.busy,
-                onSave = { viewModel.save(restart = false) },
-                onSaveAndRestart = { viewModel.save(restart = true) },
             )
         }
     }
@@ -315,7 +317,6 @@ private fun EditorForm(
     onNameChange: (String) -> Unit,
     onTomlChange: (String) -> Unit,
     onValidate: () -> Unit,
-    onSaveAndRestart: () -> Unit,
     onImportRole: (TlsFileRole) -> Unit,
     onCopyPath: (TlsFileInfo) -> Unit,
     onDelete: (TlsFileRole) -> Unit,
@@ -380,41 +381,46 @@ private fun EditorForm(
     }
 }
 
+/** 应用栏主操作：动作名本身是信息，两个图标无法互相区分，所以用文字；运行中时"仅保存"降为溢出项。 */
 @Composable
-private fun EditorActionBar(
+private fun SaveActions(
+    active: Boolean,
     busy: Boolean,
     onSave: () -> Unit,
     onSaveAndRestart: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = Spacing.Screen, vertical = Spacing.CardGap),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.CardGap),
-        ) {
-            OutlinedButton(
-                onClick = onSave,
-                enabled = !busy,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.editor_save))
-            }
-            Button(
-                onClick = onSaveAndRestart,
-                enabled = !busy,
-                modifier = Modifier.weight(1.6f),
-            ) {
-                if (busy) {
-                    LoadingIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = LocalContentColor.current,
+    var menuOpen by remember { mutableStateOf(false) }
+
+    TextButton(
+        onClick = if (active) onSaveAndRestart else onSave,
+        enabled = !busy,
+    ) {
+        Text(
+            text = stringResource(if (active) R.string.editor_save_restart else R.string.editor_save),
+            maxLines = 1,
+        )
+    }
+
+    if (active) {
+        AnchorMenu(
+            expanded = menuOpen,
+            onDismiss = { menuOpen = false },
+            trigger = {
+                IconButton(onClick = { menuOpen = true }, enabled = !busy) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.action_more),
                     )
-                } else {
-                    Text(stringResource(R.string.editor_save_restart))
                 }
-            }
+            },
+        ) {
+            DropdownMenuItem(
+                onClick = {
+                    menuOpen = false
+                    onSave()
+                },
+                text = { Text(stringResource(R.string.editor_save_only)) },
+            )
         }
     }
 }

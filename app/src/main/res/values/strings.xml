@@ -56,7 +56,8 @@
     <string name="editor_toml">TOML</string>
     <string name="editor_validate">Validate</string>
     <string name="editor_save">Save</string>
-    <string name="editor_save_restart">Save and restart</string>
+    <string name="editor_save_restart">Save &amp; restart</string>
+    <string name="editor_save_only">Save without restarting</string>
     <string name="editor_valid">TOML is valid</string>
     <string name="editor_missing">This profile no longer exists</string>
     <string name="editor_name_required">Profile name is required</string>
