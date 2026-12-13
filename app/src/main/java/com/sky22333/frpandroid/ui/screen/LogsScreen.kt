@@ -193,9 +193,7 @@ fun LogsScreen(modifier: Modifier = Modifier) {
             } else {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surfaceContainerLowest),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = Spacing.Screen,
                         end = Spacing.Screen,
