@@ -398,7 +398,8 @@ private fun SaveActions(
     onSave: () -> Unit,
     onSaveAndRestart: () -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
+    // 按 active 重建：实例状态一变就丢弃上次的菜单展开态，避免切回来时菜单自己弹开。
+    var menuOpen by remember(active) { mutableStateOf(false) }
 
     TextButton(
         onClick = if (active) onSaveAndRestart else onSave,

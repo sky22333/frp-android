@@ -25,7 +25,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Text
@@ -373,19 +372,14 @@ private fun InstanceCard(
                             modifier = Modifier.size(24.dp),
                         )
                     }
-                    FilledTonalIconButton(
-                        onClick = onStop,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ),
-                    ) {
+                    IconButton(onClick = onStop) {
                         Icon(
-                            imageVector = Icons.Rounded.Stop,
+                            imageVector = Icons.Rounded.StopCircle,
                             contentDescription = stringResource(R.string.dashboard_stop),
-                            // Stop 是实心方块，缩到 16dp 才不压过旁边的线性图标。
-                            modifier = Modifier.size(16.dp),
+                            // errorContainer 在暖色动态取色下与卡片几乎同色（实测 #F5DFDD vs #F4E5E0），
+                            // 容器等于不存在；改用自带圆框的图标 + error 染色，两个动作都只是 24dp 图标。
                             tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 } else {

@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import com.sky22333.frpandroid.R
 import com.sky22333.frpandroid.data.AppGraph
 import com.sky22333.frpandroid.frp.FrpInstanceStatus
+import com.sky22333.frpandroid.frp.FrpProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -104,22 +105,20 @@ class FrpForegroundService : Service() {
     private fun startProfile(id: String) {
         scope.launch {
             FrpRetryWorker.cancel(this@FrpForegroundService, id)
-            repository.getProfile(id)?.let { profile ->
-                val result = repository.start(profile)
-                if (FrpRuntimePolicy.isStartSatisfied(result)) {
-                    FrpRetryWorker.cancel(this@FrpForegroundService, profile.id)
-                    repository.setPendingStart(false)
-                }
-                if (FrpRuntimePolicy.shouldRetryStart(result, repository.shouldAutoRetryFailures())) {
-                    FrpRetryWorker.enqueue(
-                        this@FrpForegroundService,
-                        profile.id,
-                        attempt = 1,
-                        reason = RecoveryReason.AutoRetry,
-                    )
-                }
-            }
+            repository.getProfile(id)?.let { profile -> startAndTrack(profile) }
             refreshNotificationOrStop()
+        }
+    }
+
+    /** 启动并处理结果：成功后清待恢复标记，失败按策略进重试队列。 */
+    private suspend fun startAndTrack(profile: FrpProfile) {
+        val result = repository.start(profile)
+        if (FrpRuntimePolicy.isStartSatisfied(result)) {
+            FrpRetryWorker.cancel(this, profile.id)
+            repository.setPendingStart(false)
+        }
+        if (FrpRuntimePolicy.shouldRetryStart(result, repository.shouldAutoRetryFailures())) {
+            FrpRetryWorker.enqueue(this, profile.id, attempt = 1, reason = RecoveryReason.AutoRetry)
         }
     }
 
@@ -132,19 +131,7 @@ class FrpForegroundService : Service() {
             }
             val stopResult = repository.stop(profile)
             if (stopResult.isSuccess || stopResult.isAlreadyStopped) {
-                val result = repository.start(profile)
-                if (FrpRuntimePolicy.isStartSatisfied(result)) {
-                    FrpRetryWorker.cancel(this@FrpForegroundService, profile.id)
-                    repository.setPendingStart(false)
-                }
-                if (FrpRuntimePolicy.shouldRetryStart(result, repository.shouldAutoRetryFailures())) {
-                    FrpRetryWorker.enqueue(
-                        this@FrpForegroundService,
-                        profile.id,
-                        attempt = 1,
-                        reason = RecoveryReason.AutoRetry,
-                    )
-                }
+                startAndTrack(profile)
             }
             refreshNotificationOrStop()
         }
@@ -190,6 +177,8 @@ class FrpForegroundService : Service() {
         scope.launch {
             val desired = repository.getDesiredRunningProfiles()
             if (desired.isEmpty()) {
+                // 上次进程被杀可能留下 Running 的脏状态，这里对一次真实 native 状态。
+                repository.initialize()
                 repository.setPendingStart(false)
                 stopSelf()
                 return@launch
