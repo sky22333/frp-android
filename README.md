@@ -27,18 +27,10 @@
 ## 预览
 
 <div style="display:inline-block">
-<img src="docs/img/1.jpg" alt="demo1" width="200">
-<img src="docs/img/2.jpg" alt="demo2" width="200">
-<img src="docs/img/3.jpg" alt="demo2" width="200">
-<img src="docs/img/4.jpg" alt="demo2" width="200">
-</div>
-
-
-<div style="display:inline-block">
-<img src="docs/img/5.jpg" alt="demo5" width="200">
-<img src="docs/img/6.jpg" alt="demo6" width="200">
-<img src="docs/img/7.jpg" alt="demo7" width="200">
-<img src="docs/img/8.jpg" alt="demo8" width="200">
+<img src="docs/img/demo1.jpg" alt="demo1" width="200">
+<img src="docs/img/demo2.jpg" alt="demo2" width="200">
+<img src="docs/img/demo3.jpg" alt="demo2" width="200">
+<img src="docs/img/demo4.jpg" alt="demo2" width="200">
 </div>
 
 ---
