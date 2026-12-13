@@ -70,7 +70,7 @@ private const val LEVEL_INFO = "info"
 private const val LEVEL_WARN = "warn"
 private const val LEVEL_ERROR = "error"
 
-/** 时间列固定宽度：短于消息首行的缩进，换行后仍与消息列对齐。 */
+/** 时间列宽，换行后仍与消息列对齐。 */
 private val TimeColumn = 62.dp
 
 @Composable
@@ -94,15 +94,14 @@ fun LogsScreen(modifier: Modifier = Modifier) {
         repository.observeLogs(level = level, keyword = keyword, limit = 150)
     }
     val logs by logsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-    // 跟随 Composition 生命周期：语言切换会重建 Activity，格式化器随之更新。
+    // 放在 Composition 里，语言切换重建 Activity 时一起更新。
     val timeFormatter = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
 
     LaunchedEffect(logs.firstOrNull()?.uid, paused) {
-        // 日志洪峰时用瞬时定位：每次来一行都起一个滚动动画会互相打断、白占一帧。
+        // 瞬时定位：逐条播滚动动画会互相打断，还白占一帧。
         if (!paused && logs.isNotEmpty()) listState.scrollToItem(0)
     }
 
-    // 文案在 Compose 作用域内解析，跟随语言/配置变化，避免拿 LocalContext 取到过期字符串。
     val copiedToast = pluralStringResource(R.plurals.logs_copied, logs.size, logs.size)
 
     fun copyLogs() {
@@ -119,8 +118,7 @@ fun LogsScreen(modifier: Modifier = Modifier) {
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // 页面级操作放应用栏右上角，扁平图标按钮：日志是全屏文本流，
-        // 底部再压一个浮起胶囊等于在正文上盖一块色板，视线每次都要绕开它。
+        // 操作放应用栏右上角：日志是全屏文本流，底部浮层会盖住正文。
         TopAppBar(
             title = { Text(stringResource(R.string.logs_title)) },
             actions = {
@@ -130,7 +128,7 @@ fun LogsScreen(modifier: Modifier = Modifier) {
                         contentDescription = stringResource(
                             if (paused) R.string.logs_resume else R.string.logs_pause,
                         ),
-                        // 暂停是"停在这里了"的状态，扁平样式没有容器可染色，用图标色标出。
+                        // 扁平样式没有容器可染色，暂停只靠图标与颜色表达。
                         tint = if (paused) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -202,13 +200,11 @@ fun LogsScreen(modifier: Modifier = Modifier) {
                         start = Spacing.Screen,
                         end = Spacing.Screen,
                         top = Spacing.CardGap,
-                        // 操作已移到应用栏，底部不再有浮层，只留分组间距即可。
                         bottom = Spacing.SectionGap,
                     ),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     items(items = logs, key = FrpLog::uid, contentType = { "log" }) { log ->
-                        // 高频追加时不做逐条位移动画，避免每来一行都触发一次布局动画。
                         LogRow(log = log, formatter = timeFormatter)
                     }
                 }
@@ -238,8 +234,7 @@ private fun LevelFilter(
                 selected = selected == value,
                 onClick = { onSelect(value) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                // 关掉默认的对勾：四段等宽、文字居中，选中态只靠填充色表达，
-                // 否则只有第一段带图标、其余居中，整行会显得参差。
+                // 关掉默认对勾：四段等宽居中，选中态靠填充色表达。
                 icon = {},
             ) {
                 Text(text = label, style = MaterialTheme.typography.labelLarge)

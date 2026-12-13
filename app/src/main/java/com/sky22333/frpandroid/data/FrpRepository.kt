@@ -159,7 +159,7 @@ class FrpRepository(
 
     suspend fun isProfileActive(id: String): Boolean {
         val state = dao.getRuntimeStates().firstOrNull { it.id == id }?.state
-        // Only a live Running instance should use reload-on-save. Failed/Stopping must not.
+        // 只有运行中的实例才走 reload-on-save。
         return state == FrpInstanceStatus.Running
     }
 
@@ -342,7 +342,7 @@ class FrpRepository(
                 writeRuntimeState(profile.id, profile.type, FrpInstanceStatus.Stopped, result.message, desiredRunning = true)
             }
             result.isInvalidToml -> {
-                // Validation-only: never clobber an existing Running row.
+                // 仅校验，不覆盖已有的 Running 行。
                 if (!createStoppedOnInvalidToml) return
                 val current = dao.getRuntimeStates().firstOrNull { it.id == profile.id }
                 if (current == null) {

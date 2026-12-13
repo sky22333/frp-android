@@ -54,7 +54,7 @@ class NetworkReconnectMonitor private constructor(
     companion object {
         private const val RECONNECT_DEBOUNCE_MS = 5_000L
 
-        // 单例只持有 applicationContext，不存在 Activity 泄漏；lint 的静态字段规则不区分。
+        // 只持有 applicationContext，不会泄漏；lint 的静态字段规则不区分。
         @SuppressLint("StaticFieldLeak")
         @Volatile private var instance: NetworkReconnectMonitor? = null
 

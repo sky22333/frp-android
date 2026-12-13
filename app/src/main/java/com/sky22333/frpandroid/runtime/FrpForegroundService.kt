@@ -399,7 +399,7 @@ class FrpForegroundService : Service() {
     }
 
     private fun promoteToForegroundOrAbort(): Boolean {
-        // Must run before returning from onStartCommand when started via startForegroundService.
+        // 经 startForegroundService 启动时须在 onStartCommand 返回前调用。
         promoteToForeground()
         if (!FrpRuntimePermissions.hasNotificationPermission(this)) {
             scope.launch {

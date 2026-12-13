@@ -71,7 +71,7 @@ import com.sky22333.frpandroid.ui.component.Spacing
 import com.sky22333.frpandroid.ui.component.StatusLine
 import kotlinx.coroutines.launch
 
-/** 仪表环直径：92dp 的内圆刚好容下 headlineLarge 的数字，不贴环。 */
+/** 仪表环直径，内圆刚好容下数字。 */
 private val GaugeSize = 92.dp
 
 @Composable
@@ -135,7 +135,7 @@ fun DashboardScreen(
                 start = Spacing.Screen,
                 end = Spacing.Screen,
                 top = Spacing.CardGap,
-                // 首页没有浮层（FAB/工具栏都在别的页），不需要给底部让净空。
+                // 首页没有浮层，不需要给底部让净空。
                 bottom = Spacing.SectionGap,
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.CardGap),
@@ -229,16 +229,7 @@ private fun PendingRecoveryCard(
     }
 }
 
-/**
- * 页面唯一的英雄位：一个仪表环 + 一个主操作。
- *
- * 之前是 displayMedium 的大数字配一行小字，数字没有刻度参照，只能靠字号喊；
- * 环形进度把"几个在跑 / 一共几个"叠在同一个图形里，环的角度就是比例。
- *
- * 容器色固定为中性面 + 1dp 描边，不再随状态刷成整块彩色：一整块 primaryContainer
- * 是全页最大的色面，壁纸取色一变就是一大块紫/绿/黄，压过内容。强调色只落在
- * 6dp 的环和主按钮上，一处就够。
- */
+/** 英雄位：仪表环 + 主操作，强调色只落在环和按钮上。 */
 @Composable
 private fun HeroStatusCard(
     runningCount: Int,
@@ -257,9 +248,7 @@ private fun HeroStatusCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        // 容器色用 surfaceContainerLow，不用 Highest：Highest 是 surface 阶梯里最深的一档，
-        // 放在页面最上方就是一块比正文、比导航栏都重的色块，壁纸取色一深就格外突兀。
-        // 这里让 hero 成为最浅的一层面，层级交给 1dp 描边和更大的半径。
+        // 用 Low 而不是 Highest：Highest 是最深一档，放页面顶端会比正文和导航栏都重。
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
@@ -372,8 +361,7 @@ private fun InstanceCard(
                 }
             }
 
-            // 右侧固定两个 40dp 视觉位：重启是中性图标、停止是 error 容器的实心圆。
-            // 之前停止是一个裸的红方块（Stop 图标本身是实心方），在一行圆角里非常突兀。
+            // 右侧两个 40dp 视觉位：重启用中性图标，停止用 error 容器。
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (active) {
                     IconButton(onClick = onRestart) {
@@ -381,7 +369,7 @@ private fun InstanceCard(
                             imageVector = Icons.Rounded.RestartAlt,
                             contentDescription = stringResource(R.string.dashboard_restart),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            // 线性图标比实心方块"轻"，放到 24dp 才和右侧的停止按钮等重。
+                            // 线性图标比实心方块轻，放到 24dp 才与停止按钮等重。
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -395,9 +383,7 @@ private fun InstanceCard(
                         Icon(
                             imageVector = Icons.Rounded.Stop,
                             contentDescription = stringResource(R.string.dashboard_stop),
-                            // 实心方块在 40dp 圆里天生比线性图标重，缩到 16dp 才和
-                            // 旁边的 RestartAlt 视觉重量持平；色用 error 而不是
-                            // onErrorContainer，深栗色落在淡粉上会发脏。
+                            // Stop 是实心方块，缩到 16dp 才不压过旁边的线性图标。
                             modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.error,
                         )

@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
 
 private val RetentionOptions = listOf(1, 3, 7, 30, 90)
 
-// 每个分段组的行数：分段形状靠 index/count 计算首尾圆角，行数与下面实际的行一一对应。
+// 分段形状靠 index/count 算首尾圆角，行数须与实际行一致。
 private const val BackgroundRows = 6
 private const val AppearanceRows = 1
 private const val LogRows = 1
@@ -92,7 +92,7 @@ fun SettingsScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // 与其他顶层页一致：应用栏固定在滚动容器外，靠 scrollBehavior 折叠。
+        // 应用栏固定在滚动容器外，靠 scrollBehavior 折叠。
         LargeFlexibleTopAppBar(
             title = { Text(stringResource(R.string.settings_title)) },
             scrollBehavior = scrollBehavior,
@@ -177,7 +177,7 @@ fun SettingsScreen(
             }
 
             item(key = "appearance", contentType = "group") {
-                // 配色不再提供选项：颜色一律跟随系统动态取色（壁纸），这里只剩语言。
+                // 颜色跟随系统，外观组只剩语言。
                 SettingsGroup(stringResource(R.string.settings_section_general)) {
                     SettingsBlock(index = 0, count = AppearanceRows) {
                         LanguageRow(
@@ -204,7 +204,7 @@ fun SettingsScreen(
                             settings.logRetentionDays,
                         ),
                         onClick = { retentionOpen = true },
-                        // 菜单锚在这个 chevron 上：从行的右端弹出，而不是从行左上角盖住下一行。
+                        // 菜单锚在 chevron 上，从行右端弹出。
                         trailing = {
                             AnchorMenu(
                                 expanded = retentionOpen,
@@ -217,8 +217,7 @@ fun SettingsScreen(
                                     )
                                 },
                             ) {
-                                // for 循环而不是 forEachIndexed：菜单项需要在 Composable
-                                // 作用域内构建（要读 theme 的 shape/color）。
+                                // 用 for 循环：菜单项在 Composable 作用域内构建。
                                 for (index in RetentionOptions.indices) {
                                     val days = RetentionOptions[index]
                                     val label = pluralStringResource(
@@ -276,10 +275,7 @@ fun SettingsScreen(
     }
 }
 
-/**
- * 分组：标题与行共用同一条左边距。行本身是 M3E 分段列表项，
- * 首尾自动圆角，因此不再需要 Card 容器和手画分隔线。
- */
+/** 分组：标题与行共用左边距，行本身是分段列表项，不需要额外容器。 */
 @Composable
 private fun SettingsGroup(
     title: String,
@@ -298,7 +294,7 @@ private fun SettingsGroup(
     }
 }
 
-/** 文本行：标题 +（可选）副标题 +（可选）尾部控件；有 onClick 时自动补一个 chevron。 */
+/** 文本行，有 onClick 时自动补 chevron。 */
 @Composable
 private fun SettingsRow(
     index: Int,
@@ -348,7 +344,7 @@ private fun SettingsRow(
     }
 }
 
-/** 自定义内容行：语言切换这类整块控件，内容自己决定内部布局。 */
+/** 自定义内容行。 */
 @Composable
 private fun SettingsBlock(
     index: Int,
@@ -358,7 +354,7 @@ private fun SettingsBlock(
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = segmentedRowColors(),
-        // content 槽是 RowScope：不显式撑满，内部控件会被压成 wrap content 的宽度。
+        // content 槽是 RowScope，不撑满会被压成 wrap content。
         content = {
             Box(modifier = Modifier.fillMaxWidth()) { content() }
         },
@@ -412,7 +408,7 @@ private fun LanguageRow(
     }
 }
 
-/** API 26 起才有按应用的通知设置页，低版本回落到应用详情。 */
+/** API 26 起才有按应用的通知设置页。 */
 private fun Context.openNotificationSettings() {
     val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

@@ -284,7 +284,7 @@ fun EditorScreen(
                 },
             )
 
-            // 主操作固定在底部：输入法弹出时随 imePadding 上移，不会被键盘盖住。
+            // 主操作固定在底部，随 imePadding 上移。
             EditorActionBar(
                 busy = state.busy,
                 onSave = { viewModel.save(restart = false) },
@@ -375,7 +375,7 @@ private fun EditorForm(
             onDelete = onDelete,
         )
 
-        // 底部操作条已固定在屏幕底部，这里只给最后一张卡留一点呼吸空间。
+        // 底部操作条已固定，这里只留呼吸空间。
         Spacer(Modifier.height(Spacing.SectionGap))
     }
 }
@@ -470,8 +470,7 @@ private fun TlsCard(
                     }
                 },
             ) {
-                // 角色选择放进菜单，替代原来弹窗里竖排的三个全宽按钮：
-                // 菜单贴着"导入"按钮弹出，选项带图标，尺寸与系统菜单一致。
+                // 角色选择放进菜单，贴着按钮弹出。
                 for (role in TlsFileRole.entries) {
                     DropdownMenuItem(
                         onClick = {

@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         startDestination.value = intent?.getStringExtra(FrpForegroundService.EXTRA_START_DESTINATION)
         setContent {
-            // 颜色完全交给系统动态取色，主题不再依赖任何设置项，也就不需要订阅配置。
+            // 主题不依赖任何设置项，无需订阅配置。
             FrpAndroidTheme {
                 ApplySystemBars()
                 FrpApp(
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ApplySystemBars() {
     val view = LocalView.current
-    // 系统栏跟随页面底色（surface），避免栏体与内容出现一条色差。
+    // 系统栏跟随页面底色，避免出现色差。
     val backgroundArgb = MaterialTheme.colorScheme.surface.toArgb()
     val darkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     SideEffect {
@@ -144,12 +144,10 @@ private fun FrpApp(
             startDestination = Screen.Dashboard.route,
             modifier = Modifier
                 .fillMaxSize()
-                // padding 只缩小布局，不裁剪绘制：不加 clip，列表滚动内容会画到导航栏下面，
-                // 设置页最后一行就被导航栏压住半截。
+                // padding 只缩布局不裁剪绘制，不加 clip 会画到导航栏下面。
                 .padding(bottom = padding.calculateBottomPadding())
                 .clipToBounds(),
-            // fade-through：旧屏 90ms 淡出，新屏延后 90ms 用 210ms 淡入并轻微上浮，
-            // 两屏不重叠，合计 300ms 对齐 M3 的 medium2 时长。
+            // fade-through：先淡出 90ms，再淡入 210ms。
             enterTransition = { fadeThroughIn() },
             exitTransition = { fadeThroughOut() },
             popEnterTransition = { fadeThroughIn() },
@@ -190,7 +188,7 @@ private fun NavGraphBuilder.frpGraph(navController: NavHostController) {
 private fun FrpNavigationBar(navController: NavHostController) {
     val backStack by navController.currentBackStackEntryAsState()
     val currentDestination = backStack?.destination
-    // M3E 短导航栏：图标与文字同排，选中项由官方指示器做形状与位置动效。
+    // M3E 短导航栏，选中指示器由官方组件负责。
     ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Screen.topLevel.forEach { screen ->
             ShortNavigationBarItem(
@@ -209,7 +207,7 @@ private fun FrpNavigationBar(navController: NavHostController) {
     }
 }
 
-/** fade-through 节奏：退出 90ms、随后进入 210ms，合计 300ms（medium2）。 */
+/** fade-through 节奏，合计 300ms（M3 medium2）。 */
 private const val FadeOutDuration = 90
 private const val FadeInDuration = 210
 
