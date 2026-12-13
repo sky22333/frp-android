@@ -7,6 +7,7 @@
     <string name="nav_settings">Settings</string>
 
     <string name="action_more">More</string>
+    <string name="action_close">Close</string>
     <string name="action_restore">Restore</string>
 
     <string name="action_cancel">Cancel</string>
@@ -43,6 +44,7 @@
     <string name="profiles_new_frpc">frpc client</string>
     <string name="profiles_new_frps">frps server</string>
     <string name="profiles_import">Import TOML</string>
+    <string name="profiles_edit">Edit</string>
     <string name="profiles_delete">Delete</string>
     <string name="profiles_delete_message">Delete “%1$s”? A running tunnel is stopped first, and the profile is kept if stopping fails.</string>
     <string name="profiles_empty_title">No profiles</string>
@@ -63,13 +65,13 @@
     <string name="editor_name_required">Profile name is required</string>
     <string name="editor_tls_files">TLS files</string>
     <string name="editor_tls_import">Import</string>
-    <string name="editor_tls_empty">No TLS file imported for this profile.</string>
+    <string name="editor_tls_not_imported">Not imported</string>
     <string name="editor_tls_trusted_ca">Trusted CA</string>
     <string name="editor_tls_certificate">Local certificate</string>
     <string name="editor_tls_private_key">Local private key</string>
     <string name="editor_tls_copy_path">Copy path</string>
     <string name="editor_tls_delete">Delete file</string>
-    <string name="editor_tls_imported">TLS file imported, path copied</string>
+    <string name="editor_tls_imported">TLS file imported</string>
     <string name="editor_tls_open_failed">Unable to open the selected file</string>
     <string name="editor_tls_deleted">TLS file deleted, remove its path from the TOML</string>
     <string name="editor_tls_delete_failed">Unable to delete the TLS file</string>

@@ -8,10 +8,10 @@ import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,22 +22,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.EnhancedEncryption
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.FileOpen
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -49,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -211,6 +211,7 @@ fun EditorScreen(
 
     var pendingRole by remember { mutableStateOf<TlsFileRole?>(null) }
     var deleteRole by remember { mutableStateOf<TlsFileRole?>(null) }
+    var tlsDialogOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(profileId) { viewModel.load(profileId) }
     LaunchedEffect(state.saved) {
@@ -255,6 +256,18 @@ fun EditorScreen(
             },
             actions = {
                 if (state.profile != null) {
+                    IconButton(onClick = { tlsDialogOpen = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.EnhancedEncryption,
+                            contentDescription = stringResource(R.string.editor_tls_files),
+                            // 已导入任一文件时点亮，TC 一眼能看出这行配置带了证书。
+                            tint = if (state.tlsFiles.isEmpty()) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                        )
+                    }
                     SaveActions(
                         active = state.active,
                         busy = state.busy,
@@ -279,7 +292,14 @@ fun EditorScreen(
                 onNameChange = viewModel::setName,
                 onTomlChange = viewModel::setToml,
                 onValidate = viewModel::validate,
-                onImportRole = { role ->
+            )
+        }
+
+        if (tlsDialogOpen && state.profile != null) {
+            TlsDialog(
+                files = state.tlsFiles,
+                onImport = { role ->
+                    tlsDialogOpen = false
                     pendingRole = role
                     filePicker.launch(arrayOf("*/*"))
                 },
@@ -289,8 +309,10 @@ fun EditorScreen(
                     Toast.makeText(context, R.string.editor_tls_path_copied, Toast.LENGTH_SHORT).show()
                 },
                 onDelete = { role ->
+                    tlsDialogOpen = false
                     if (role == TlsFileRole.PrivateKey) deleteRole = role else viewModel.deleteTls(role)
                 },
+                onDismiss = { tlsDialogOpen = false },
             )
         }
     }
@@ -317,9 +339,6 @@ private fun EditorForm(
     onNameChange: (String) -> Unit,
     onTomlChange: (String) -> Unit,
     onValidate: () -> Unit,
-    onImportRole: (TlsFileRole) -> Unit,
-    onCopyPath: (TlsFileInfo) -> Unit,
-    onDelete: (TlsFileRole) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -367,18 +386,8 @@ private fun EditorForm(
             }
         }
 
-        SectionHeader(text = stringResource(R.string.editor_tls_files))
-
-        TlsCard(
-            files = state.tlsFiles,
-            onImportRole = onImportRole,
-            onCopyPath = onCopyPath,
-            onDelete = onDelete,
-        )
-
-        // 底部操作条已固定，这里只留呼吸空间。
-        Spacer(Modifier.height(Spacing.SectionGap))
-    }
+        // 底部已无操作条，只给内容留呼吸空间。
+        Spacer(Modifier.height(Spacing.SectionGap))    }
 }
 
 /** 应用栏主操作：动作名本身是信息，两个图标无法互相区分，所以用文字；运行中时"仅保存"降为溢出项。 */
@@ -425,99 +434,103 @@ private fun SaveActions(
     }
 }
 
+/** TLS 管理：页面只留应用栏一个锁图标，三个角色的导入、复制路径、删除都收进这个对话框。 */
 @Composable
-private fun TlsCard(
+private fun TlsDialog(
     files: List<TlsFileInfo>,
-    onImportRole: (TlsFileRole) -> Unit,
+    onImport: (TlsFileRole) -> Unit,
     onCopyPath: (TlsFileInfo) -> Unit,
     onDelete: (TlsFileRole) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(modifier = Modifier.padding(Spacing.CardPadding)) {
-            if (files.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.editor_tls_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                files.forEachIndexed { index, file ->
-                    TlsRow(file = file, onCopy = { onCopyPath(file) }, onDelete = { onDelete(file.role) })
-                    if (index != files.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = Spacing.CardGap),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                    }
-                }
-            }
-
-            AnchorMenu(
-                expanded = menuOpen,
-                onDismiss = { menuOpen = false },
-                modifier = Modifier.padding(top = Spacing.CardGap),
-                trigger = {
-                    OutlinedButton(onClick = { menuOpen = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.FileOpen,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.editor_tls_import),
-                            modifier = Modifier.padding(start = Spacing.CardGap),
-                        )
-                    }
-                },
-            ) {
-                // 角色选择放进菜单，贴着按钮弹出。
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        title = { Text(stringResource(R.string.editor_tls_files)) },
+        text = {
+            Column {
                 for (role in TlsFileRole.entries) {
-                    DropdownMenuItem(
-                        onClick = {
-                            menuOpen = false
-                            onImportRole(role)
-                        },
-                        text = { Text(stringResource(role.labelRes())) },
-                        leadingIcon = { Icon(role.icon(), contentDescription = null) },
+                    val file = files.firstOrNull { it.role == role }
+                    TlsRoleRow(
+                        role = role,
+                        file = file,
+                        onImport = { onImport(role) },
+                        onCopyPath = { file?.let(onCopyPath) },
+                        onDelete = { onDelete(role) },
                     )
                 }
             }
-        }
-    }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        },
+    )
 }
 
+/** 一行一个角色：点击行导入/替换，行尾只放该状态的可用动作。 */
 @Composable
-private fun TlsRow(
-    file: TlsFileInfo,
-    onCopy: () -> Unit,
+private fun TlsRoleRow(
+    role: TlsFileRole,
+    file: TlsFileInfo?,
+    onImport: () -> Unit,
+    onCopyPath: () -> Unit,
     onDelete: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onImport)
+            .padding(vertical = Spacing.CardGap),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.CardGap),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(file.role.labelRes()), style = MaterialTheme.typography.titleSmallEmphasized)
+        Icon(
+            imageVector = role.icon(),
+            contentDescription = null,
+            tint = if (file == null) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+            modifier = Modifier.size(20.dp),
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = Spacing.Inner),
+        ) {
+            Text(text = stringResource(role.labelRes()), style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = file.name,
+                text = file?.name ?: stringResource(R.string.editor_tls_not_imported),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onCopy) {
-            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.editor_tls_copy_path))
-        }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.editor_tls_delete))
+        if (file == null) {
+            IconButton(onClick = onImport) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.editor_tls_import),
+                )
+            }
+        } else {
+            IconButton(onClick = onCopyPath) {
+                Icon(
+                    imageVector = Icons.Rounded.ContentCopy,
+                    contentDescription = stringResource(R.string.editor_tls_copy_path),
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Rounded.Delete,
+                    contentDescription = stringResource(R.string.editor_tls_delete),
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
         }
     }
 }
@@ -529,7 +542,7 @@ private fun TlsFileRole.labelRes(): Int = when (this) {
 }
 
 private fun TlsFileRole.icon() = when (this) {
-    TlsFileRole.TrustedCa -> Icons.Rounded.Check
-    TlsFileRole.Certificate -> Icons.Rounded.ContentCopy
-    TlsFileRole.PrivateKey -> Icons.Rounded.Close
+    TlsFileRole.TrustedCa -> Icons.Rounded.VerifiedUser
+    TlsFileRole.Certificate -> Icons.Rounded.Description
+    TlsFileRole.PrivateKey -> Icons.Rounded.Key
 }

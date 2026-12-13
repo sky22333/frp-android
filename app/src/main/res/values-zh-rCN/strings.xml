@@ -7,6 +7,7 @@
     <string name="nav_settings">设置</string>
 
     <string name="action_more">更多</string>
+    <string name="action_close">关闭</string>
     <string name="action_restore">恢复</string>
 
     <string name="action_cancel">取消</string>
@@ -41,6 +42,7 @@
     <string name="profiles_new_frpc">frpc 客户端</string>
     <string name="profiles_new_frps">frps 服务端</string>
     <string name="profiles_import">导入 TOML</string>
+    <string name="profiles_edit">编辑</string>
     <string name="profiles_delete">删除</string>
     <string name="profiles_delete_message">删除“%1$s”？运行中的隧道会先被停止，停止失败时不会删除配置。</string>
     <string name="profiles_empty_title">暂无配置</string>
@@ -61,13 +63,13 @@
     <string name="editor_name_required">请填写配置名称</string>
     <string name="editor_tls_files">TLS 文件</string>
     <string name="editor_tls_import">导入</string>
-    <string name="editor_tls_empty">此配置还没有导入 TLS 文件。</string>
+    <string name="editor_tls_not_imported">未导入</string>
     <string name="editor_tls_trusted_ca">受信任 CA</string>
     <string name="editor_tls_certificate">本端证书</string>
     <string name="editor_tls_private_key">本端私钥</string>
     <string name="editor_tls_copy_path">复制路径</string>
     <string name="editor_tls_delete">删除文件</string>
-    <string name="editor_tls_imported">TLS 文件已导入，路径已复制</string>
+    <string name="editor_tls_imported">TLS 文件已导入</string>
     <string name="editor_tls_open_failed">无法打开所选文件</string>
     <string name="editor_tls_deleted">TLS 文件已删除，请同步移除 TOML 中的路径</string>
     <string name="editor_tls_delete_failed">无法删除 TLS 文件</string>
