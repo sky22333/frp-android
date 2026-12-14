@@ -1,0 +1,11 @@
+<resources>
+    <!-- 深色下窗口底色跟随 Dark 主题，系统栏同样透明、图标转白。 -->
+    <style name="Theme.FrpAndroid.Base" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.FrpAndroid" parent="Theme.FrpAndroid.Base" />
+</resources>

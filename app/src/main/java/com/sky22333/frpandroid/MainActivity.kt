@@ -40,8 +40,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,24 +110,33 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** 系统栏透明：页面底色直接透出，系统不再叠对比度遮罩。 */
+/**
+ * 系统栏透明：页面底色直接透出。
+ *
+ * 三键导航区默认叠一层对比度纱罩，而 `enableEdgeToEdge` 自己会把开关重新打开，
+ * 所以必须紧跟在它后面关掉；导航栏底色也要显式清空——该 setter 虽已废弃，
+ * 仍决定三键导航栏的底色，OEM 上不能省。
+ */
+@Suppress("DEPRECATION")
 @Composable
 private fun ApplySystemBars() {
     val view = LocalView.current
+    if (view.isInEditMode) return
+    val activity = remember(view) { view.context.findActivity() } ?: return
     val darkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    SideEffect {
-        if (!view.isInEditMode) {
-            view.context.findActivity()?.let { activity ->
-                activity.enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(TRANSPARENT_BAR, TRANSPARENT_BAR) { darkMode },
-                    navigationBarStyle = SystemBarStyle.auto(TRANSPARENT_BAR, TRANSPARENT_BAR) { darkMode },
-                )
-                // 三键导航区默认会被系统叠一层对比度遮罩（比页面深一档），显式关掉。
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    activity.window.isNavigationBarContrastEnforced = false
-                }
+    // 只在暗色切换时重设，避免每次重组都跑一遍系统栏适配。
+    DisposableEffect(activity, darkMode) {
+        activity.enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(TRANSPARENT_BAR, TRANSPARENT_BAR) { darkMode },
+            navigationBarStyle = SystemBarStyle.auto(TRANSPARENT_BAR, TRANSPARENT_BAR) { darkMode },
+        )
+        activity.window.apply {
+            navigationBarColor = TRANSPARENT_BAR
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                isNavigationBarContrastEnforced = false
             }
         }
+        onDispose { }
     }
 }
 
@@ -150,21 +159,21 @@ private fun FrpApp(
     val currentRoute = backStack?.destination?.route
     val showBottomBar = Screen.topLevel.any { it.route == currentRoute }
 
-    // 下滑收起、上滑出现的胶囊状态；阈值 12dp，避免微小抖动就切换。
+    // 下滑收起、上滑展开的胶囊状态；双阈值见 NavBarScrollState。
     val navBar = remember { NavBarScrollState() }
     val hideThreshold = with(LocalDensity.current) { 12.dp.toPx() }
-    val hideOnScroll = remember(navBar, hideThreshold) {
+    val showThreshold = with(LocalDensity.current) { 8.dp.toPx() }
+    val hideOnScroll = remember(navBar, hideThreshold, showThreshold) {
         object : NestedScrollConnection {
-            // 用 onPostScroll + consumed：内容真的滚动了才切换，
+            // 用 onPostScroll 的 consumed：内容真的滚动了才切换，
             // 内容不足一屏的页面（首页）被拖动时 consumed 为 0，胶囊保持原状。
+            // 不按 source 过滤：快速轻扫的位移基本落在 fling 里，漏掉就永远够不到阈值。
             override fun onPostScroll(
                 consumed: Offset,
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (source == NestedScrollSource.UserInput && consumed.y != 0f) {
-                    navBar.onScroll(consumed.y, hideThreshold)
-                }
+                if (consumed.y != 0f) navBar.onScroll(consumed.y, hideThreshold, showThreshold)
                 return Offset.Zero
             }
         }
@@ -343,25 +352,37 @@ private fun fadeThroughIn(): EnterTransition =
 
 private fun fadeThroughOut(): ExitTransition = fadeOut(tween(FadeOutDuration))
 
-/** 下滑收起、上滑展开：只累积拖动距离，阈值外的方向反转立刻生效。 */
+/**
+ * 下滑收起、上滑展开。
+ *
+ * 累积的是「净位移」而不是「连续同向位移」：快速滑动时单帧位移本身带正负抖动，
+ * 只要有一点反向就清零的话，累积会被反复打断，滑很久也够不到阈值。
+ * 收起要连续净下滑 12dp，展开要净上滑 8dp，滞回差避免在临界点来回闪。
+ */
 private class NavBarScrollState {
     var visible by mutableStateOf(true)
         private set
 
-    private var downward = 0f
+    private var travel = 0f
 
-    fun onScroll(distanceY: Float, threshold: Float) {
-        if (distanceY > 0f) {
-            downward = 0f
-            visible = true
+    fun onScroll(deltaY: Float, hideThreshold: Float, showThreshold: Float) {
+        if (visible) {
+            travel = (travel + deltaY).coerceIn(-hideThreshold, 0f)
+            if (travel <= -hideThreshold) {
+                travel = 0f
+                visible = false
+            }
         } else {
-            downward += distanceY
-            if (downward < -threshold) visible = false
+            travel = (travel + deltaY).coerceIn(0f, showThreshold)
+            if (travel >= showThreshold) {
+                travel = 0f
+                visible = true
+            }
         }
     }
 
     fun reset() {
-        downward = 0f
+        travel = 0f
         visible = true
     }
 }

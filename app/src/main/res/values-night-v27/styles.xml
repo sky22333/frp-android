@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.FrpAndroid" parent="Theme.FrpAndroid.Base">
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

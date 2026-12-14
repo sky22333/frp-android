@@ -1,0 +1,6 @@
+<resources>
+    <!-- 三键导航图标明暗只有 API 27+ 有对应属性，单独放限定符目录，避免低版本 lint 报 NewApi。 -->
+    <style name="Theme.FrpAndroid" parent="Theme.FrpAndroid.Base">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

@@ -131,13 +131,19 @@ compileSdk: 37
   彩色只落在 6dp 的仪表环和主按钮上（浅色主题下 surface 各级明度差只有 1–2 L*，纯色块撑不起层级）；
   分组标题等结构性文本用 `onSurfaceVariant`。
 - 胶囊随滚动收起/展开：`NestedScrollConnection.onPostScroll` 只认 `consumed.y`——内容真的滚了才切换，
-  首页这种不足一屏的页面拖动不会误收起；下滑累积 12dp 收起，上滑立即展开，换页重置为可见。
+  首页这种不足一屏的页面拖动不会误收起。累积的是**净位移**，不是连续同向位移：快速滑动时单帧位移本身带正负抖动，
+  「一有反向就清零」会被反复打断，滑很久也够不到阈值。收起要净下滑 12dp、展开要净上滑 8dp，
+  滞回差避免临界点来回闪；不按 `source` 过滤，快速轻扫的位移大多落在 fling 里，漏掉就永远收不起来。换页重置为可见。
   胶囊是浮层，收起走 `AnimatedVisibility` 的位移 + 淡出，不牵动内容布局；
   列表底部 `FloatingClearance` 固定不变，否则收起时 padding 变小会让滚动位置跳动。
 
-- 系统栏（状态栏与三键导航）一律透明：`SystemBarStyle.auto(0, 0)` + `isNavigationBarContrastEnforced = false`，
+- 系统栏（状态栏与三键导航）一律透明：`SystemBarStyle.auto(0, 0)` 关掉遮罩，再显式把
+  `navigationBarColor` 清成透明——该 setter 虽已废弃，仍决定三键导航栏的底色，OEM 上尤其不能省；
+  `enableEdgeToEdge` 自己会把 `isNavigationBarContrastEnforced` 重新打开，所以关遮罩必须排在它后面。
   `Surface` 铺满窗口，栏区直接透出页面底色。不这样做时系统会在三键导航区叠一层对比度遮罩，
   页面底部出现一条比正文更深/更浅的带，切页时还会因底色不同而跳变。
+  这套设置只在暗色切换时才重跑（`DisposableEffect(darkMode)`），不随每次重组反复写系统栏。
+  深色模式还要 `values-night` 把窗口底色换成 Dark，否则首帧或未覆盖区域仍会露白。
   API 24–28 的三键导航由系统强制半透明黑，平台层面移不掉。
 
 - **颜色完全跟随系统动态取色**（`dynamicLightColorScheme` / `dynamicDarkColorScheme`），App 不提供任何配色选项。
