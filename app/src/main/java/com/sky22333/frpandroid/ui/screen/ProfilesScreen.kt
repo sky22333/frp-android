@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -226,9 +227,10 @@ fun ProfilesScreen(
                         )
                     }
                 },
-                // 组件自带 16dp 安全边距，补足到统一净空，避开浮起的胶囊。
+                // 组件自带 16dp 安全边距，补足到统一净空；导航栏不再由页面容器统一避让，这里自己让开。
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
                     .padding(bottom = Spacing.FloatingClearance - 16.dp),
                 // 右对齐：三项宽度不同，左对齐会露出参差的圆角右缘。
                 horizontalAlignment = Alignment.End,

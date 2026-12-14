@@ -198,8 +198,7 @@ private fun FrpApp(
                 startDestination = Screen.Dashboard.route,
                 modifier = Modifier
                     .fillMaxSize()
-                    // 内容延伸到胶囊下方，滚动时从浮层下穿过；只避手势条。
-                    .navigationBarsPadding()
+                    // 内容一路铺到屏幕底：三键区透明后，列表要能从导航键后面穿过。
                     .clipToBounds()
                     .nestedScroll(hideOnScroll),
                 // fade-through：先淡出 90ms，再淡入 210ms。

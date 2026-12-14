@@ -118,8 +118,10 @@ compileSdk: 37
 - 分段列表组内留 `Spacing.SegmentGap`（2dp），首尾圆角交给 `segmentedShapes(index, count)`。0 间隙会让中间行退化成一整块灰面，失去分段语义。
 - 应用栏固定在滚动容器外，由 `scrollBehavior` 驱动折叠（不在 LazyColumn 里当 item，否则折叠时机和内容错位）。
 - 底部导航是浮起胶囊：`HorizontalFloatingToolbar` 容器色 `surfaceContainerHigh` + 80% 不透明度 + 1dp `outlineVariant` 描边，
-  选中项是 40dp 实心圆 + `primary`，图标 21→24dp 过渡。NavHost 不为它留位（只避手势条），
-  内容从胶囊下方穿过；各页列表底部留 `Spacing.FloatingClearance`（96dp），保证最后一项能滚出胶囊。
+  选中项是 40dp 实心圆 + `primary`，图标 21→24dp 过渡。NavHost 不为胶囊、也不为导航栏留位，
+  内容一路铺到屏幕底，滚动时从胶囊和三键导航键后面穿过；各页列表底部留 `Spacing.FloatingClearance`（96dp），
+  保证最后一项能滚出胶囊。编辑页是表单，底部改用 `safeDrawing` 让开导航栏与键盘（不穿透）。
+  配置页 FAB 自己加 `navigationBarsPadding`，保持与胶囊的间距不变。
   Compose 没有官方背景模糊 API，所以是"半透明"而非真正的磨砂；要真磨砂需引第三方 backdrop 库。
   胶囊距底 16dp，配置页 FAB 用同一净空上移；底栏在编辑页隐藏。
   首页/配置/设置用 medium/large flexible，编辑与日志用 small。
