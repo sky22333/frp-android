@@ -70,7 +70,6 @@ import com.sky22333.frpandroid.ui.component.Spacing
 import com.sky22333.frpandroid.ui.component.StatusLine
 import kotlinx.coroutines.launch
 
-/** 仪表环直径，内圆刚好容下数字。 */
 private val GaugeSize = 92.dp
 
 @Composable
@@ -134,7 +133,6 @@ fun DashboardScreen(
                 start = Spacing.Screen,
                 end = Spacing.Screen,
                 top = Spacing.CardGap,
-                // 让开浮起的胶囊。
                 bottom = Spacing.FloatingClearance,
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.CardGap),
@@ -228,7 +226,6 @@ private fun PendingRecoveryCard(
     }
 }
 
-/** 英雄位：仪表环 + 主操作，强调色只落在环和按钮上。 */
 @Composable
 private fun HeroStatusCard(
     runningCount: Int,
@@ -247,7 +244,7 @@ private fun HeroStatusCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        // 用 Low 而不是 Highest：Highest 是最深一档，放页面顶端会比正文和导航栏都重。
+        // 不用 Highest：最深一档，放顶端比正文还重。
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
@@ -360,7 +357,7 @@ private fun InstanceCard(
                 }
             }
 
-            // 右侧两个 40dp 视觉位：重启用中性图标，停止用 error 容器。
+            // 两个 40dp 视觉位，图标等重。
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (active) {
                     IconButton(onClick = onRestart) {
@@ -368,7 +365,6 @@ private fun InstanceCard(
                             imageVector = Icons.Rounded.RestartAlt,
                             contentDescription = stringResource(R.string.dashboard_restart),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            // 线性图标比实心方块轻，放到 24dp 才与停止按钮等重。
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -376,8 +372,7 @@ private fun InstanceCard(
                         Icon(
                             imageVector = Icons.Rounded.StopCircle,
                             contentDescription = stringResource(R.string.dashboard_stop),
-                            // errorContainer 在暖色动态取色下与卡片几乎同色（实测 #F5DFDD vs #F4E5E0），
-                            // 容器等于不存在；改用自带圆框的图标 + error 染色，两个动作都只是 24dp 图标。
+                            // errorContainer 与卡片同色（#F5DFDD vs #F4E5E0），改用图标 + error 染色。
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(24.dp),
                         )

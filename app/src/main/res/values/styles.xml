@@ -1,5 +1,5 @@
 <resources>
-    <!-- 启动窗口也走无边框：系统栏透明，避免启动动画期间底部压一条白/黑带。 -->
+    <!-- 系统栏透明，启动窗口期间不压色带。 -->
     <style name="Theme.FrpAndroid.Base" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

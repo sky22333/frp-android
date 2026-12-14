@@ -90,7 +90,6 @@ data class EditorUiState(
     val busy: Boolean = false,
     val tlsFiles: List<TlsFileInfo> = emptyList(),
     val saved: Boolean = false,
-    /** 实例正在运行：此时保存会走 reload，"仅保存"才是有意义的第二选项。 */
     val active: Boolean = false,
 )
 
@@ -240,7 +239,7 @@ fun EditorScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            // 底部同时避开导航栏与键盘，取两者较大值；页面容器不再统一避让导航栏。
+            // 同时避开导航栏与键盘，取较大者。
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     ) {
         TopAppBar(
@@ -265,7 +264,7 @@ fun EditorScreen(
                         Icon(
                             imageVector = Icons.Rounded.EnhancedEncryption,
                             contentDescription = stringResource(R.string.editor_tls_files),
-                            // 已导入任一文件时点亮，TC 一眼能看出这行配置带了证书。
+                            // 有证书时点亮。
                             tint = if (state.tlsFiles.isEmpty()) {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             } else {
@@ -391,11 +390,10 @@ private fun EditorForm(
             }
         }
 
-        // 底部已无操作条，只给内容留呼吸空间。
         Spacer(Modifier.height(Spacing.SectionGap))    }
 }
 
-/** 应用栏主操作：动作名本身是信息，两个图标无法互相区分，所以用文字；运行中时"仅保存"降为溢出项。 */
+/** 两个图标无法区分动作。 */
 @Composable
 private fun SaveActions(
     active: Boolean,
@@ -403,7 +401,7 @@ private fun SaveActions(
     onSave: () -> Unit,
     onSaveAndRestart: () -> Unit,
 ) {
-    // 按 active 重建：实例状态一变就丢弃上次的菜单展开态，避免切回来时菜单自己弹开。
+    // 按 active 重建，丢弃上次展开态。
     var menuOpen by remember(active) { mutableStateOf(false) }
 
     TextButton(
@@ -440,7 +438,7 @@ private fun SaveActions(
     }
 }
 
-/** TLS 管理：页面只留应用栏一个锁图标，三个角色的导入、复制路径、删除都收进这个对话框。 */
+/** 三个 TLS 角色的导入与删除。 */
 @Composable
 private fun TlsDialog(
     files: List<TlsFileInfo>,
@@ -475,7 +473,6 @@ private fun TlsDialog(
     )
 }
 
-/** 一行一个角色：点击行导入/替换，行尾只放该状态的可用动作。 */
 @Composable
 private fun TlsRoleRow(
     role: TlsFileRole,

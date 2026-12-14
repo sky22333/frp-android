@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
 
 private val RetentionOptions = listOf(1, 3, 7, 30, 90)
 
-// 分段形状靠 index/count 算首尾圆角，行数须与实际行一致。
+// 行数须与 index/count 一致，否则首尾圆角错位。
 private const val BackgroundRows = 6
 private const val AppearanceRows = 1
 private const val LogRows = 1
@@ -94,7 +94,6 @@ fun SettingsScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // 应用栏固定在滚动容器外，靠 scrollBehavior 折叠。
         LargeFlexibleTopAppBar(
             title = { Text(stringResource(R.string.settings_title)) },
             scrollBehavior = scrollBehavior,
@@ -179,7 +178,6 @@ fun SettingsScreen(
             }
 
             item(key = "appearance", contentType = "group") {
-                // 颜色跟随系统，外观组只剩语言。
                 SettingsGroup(stringResource(R.string.settings_section_general)) {
                     SettingsBlock(index = 0, count = AppearanceRows) {
                         LanguageRow(
@@ -206,7 +204,6 @@ fun SettingsScreen(
                             settings.logRetentionDays,
                         ),
                         onClick = { retentionOpen = true },
-                        // 菜单锚在 chevron 上，从行右端弹出。
                         trailing = {
                             AnchorMenu(
                                 expanded = retentionOpen,
@@ -219,7 +216,6 @@ fun SettingsScreen(
                                     )
                                 },
                             ) {
-                                // 用 for 循环：菜单项在 Composable 作用域内构建。
                                 for (index in RetentionOptions.indices) {
                                     val days = RetentionOptions[index]
                                     val label = pluralStringResource(
@@ -278,7 +274,6 @@ fun SettingsScreen(
     }
 }
 
-/** 分组：标题与行共用左边距，行本身是分段列表项，不需要额外容器。 */
 @Composable
 private fun SettingsGroup(
     title: String,
@@ -297,7 +292,6 @@ private fun SettingsGroup(
     }
 }
 
-/** 文本行，有 onClick 时自动补 chevron。 */
 @Composable
 private fun SettingsRow(
     index: Int,
@@ -347,7 +341,6 @@ private fun SettingsRow(
     }
 }
 
-/** 自定义内容行。 */
 @Composable
 private fun SettingsBlock(
     index: Int,
@@ -357,7 +350,7 @@ private fun SettingsBlock(
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = segmentedRowColors(),
-        // content 槽是 RowScope，不撑满会被压成 wrap content。
+        // 不撑满会被压成 wrap content。
         content = {
             Box(modifier = Modifier.fillMaxWidth()) { content() }
         },
@@ -423,7 +416,6 @@ private fun Context.openNotificationSettings() {
     runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-/** 项目主页：交给系统挑浏览器，打不开时静默失败。 */
 private fun Context.openProjectPage() {
     val intent = Intent(Intent.ACTION_VIEW, ProjectUrl.toUri())
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -93,7 +93,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         startDestination.value = intent?.getStringExtra(FrpForegroundService.EXTRA_START_DESTINATION)
         setContent {
-            // 主题不依赖任何设置项，无需订阅配置。
             FrpAndroidTheme {
                 ApplySystemBars()
                 FrpApp(
@@ -110,13 +109,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/**
- * 系统栏透明：页面底色直接透出。
- *
- * 三键导航区默认叠一层对比度纱罩，而 `enableEdgeToEdge` 自己会把开关重新打开，
- * 所以必须紧跟在它后面关掉；导航栏底色也要显式清空——该 setter 虽已废弃，
- * 仍决定三键导航栏的底色，OEM 上不能省。
- */
+/** 系统栏透明。纱罩由 enableEdgeToEdge 打开，必须在其后关；导航栏底色一并清空（setter 已废弃，但对三键仍生效）。 */
 @Suppress("DEPRECATION")
 @Composable
 private fun ApplySystemBars() {
@@ -124,7 +117,7 @@ private fun ApplySystemBars() {
     if (view.isInEditMode) return
     val activity = remember(view) { view.context.findActivity() } ?: return
     val darkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    // 只在暗色切换时重设，避免每次重组都跑一遍系统栏适配。
+    // 只在暗色切换时重设。
     DisposableEffect(activity, darkMode) {
         activity.enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(TRANSPARENT_BAR, TRANSPARENT_BAR) { darkMode },
@@ -159,15 +152,12 @@ private fun FrpApp(
     val currentRoute = backStack?.destination?.route
     val showBottomBar = Screen.topLevel.any { it.route == currentRoute }
 
-    // 下滑收起、上滑展开的胶囊状态；双阈值见 NavBarScrollState。
     val navBar = remember { NavBarScrollState() }
     val hideThreshold = with(LocalDensity.current) { 12.dp.toPx() }
     val showThreshold = with(LocalDensity.current) { 8.dp.toPx() }
     val hideOnScroll = remember(navBar, hideThreshold, showThreshold) {
         object : NestedScrollConnection {
-            // 用 onPostScroll 的 consumed：内容真的滚动了才切换，
-            // 内容不足一屏的页面（首页）被拖动时 consumed 为 0，胶囊保持原状。
-            // 不按 source 过滤：快速轻扫的位移基本落在 fling 里，漏掉就永远够不到阈值。
+            // consumed 非 0 才切换；不过滤 source，快扫的位移多半在 fling 里。
             override fun onPostScroll(
                 consumed: Offset,
                 available: Offset,
@@ -179,10 +169,10 @@ private fun FrpApp(
         }
     }
 
-    // 换页回到可见，避免在下一页看到一条已被收起、又在半途滑入的胶囊。
+    // 换页复位，避免在下一页看到收起中的胶囊。
     LaunchedEffect(currentRoute) { navBar.reset() }
 
-    // 深链入口只消费一次：消费后清空，避免返回时又被拉回日志页。
+    // 深链只消费一次。
     LaunchedEffect(startDestination) {
         if (startDestination == null) return@LaunchedEffect
         if (startDestination == FrpForegroundService.DESTINATION_LOGS) {
@@ -198,10 +188,9 @@ private fun FrpApp(
                 startDestination = Screen.Dashboard.route,
                 modifier = Modifier
                     .fillMaxSize()
-                    // 内容一路铺到屏幕底：三键区透明后，列表要能从导航键后面穿过。
+                    // 铺到屏幕底，从导航键后面穿过。
                     .clipToBounds()
                     .nestedScroll(hideOnScroll),
-                // fade-through：先淡出 90ms，再淡入 210ms。
                 enterTransition = { fadeThroughIn() },
                 exitTransition = { fadeThroughOut() },
                 popEnterTransition = { fadeThroughIn() },
@@ -213,7 +202,7 @@ private fun FrpApp(
 
         AnimatedVisibility(
             visible = showBottomBar && navBar.visible,
-            // 胶囊是浮层、不占布局，收起时只做位移与淡出，不牵动内容。
+            // 浮层，不占布局。
             enter = slideInVertically(animationSpec = FrpMotion.spatial()) { it } + fadeIn(),
             exit = slideOutVertically(animationSpec = FrpMotion.spatial()) { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -248,32 +237,30 @@ private fun NavGraphBuilder.frpGraph(navController: NavHostController) {
     }
 }
 
-/** 底部浮动胶囊：外层是 M3E 浮动工具栏，选中项换成实心圆钮。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FrpNavigationBar(navController: NavHostController) {
     val backStack by navController.currentBackStackEntryAsState()
     val currentDestination = backStack?.destination
-    // DrawScope 里读不到 MaterialTheme，颜色先在这里取。
+    // DrawScope 读不到 MaterialTheme。
     val outline = MaterialTheme.colorScheme.outlineVariant
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            // 16dp 而不是 10dp：配置页的 FAB 距内容底 16dp，胶囊再贴太近会被 FAB 压住上缘。
+            // 16dp：再贴近会被配置页 FAB 压住上缘。
             .padding(bottom = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         HorizontalFloatingToolbar(
             expanded = true,
-            // 半透明：内容从胶囊下滚过时能透出来。底色抬到 High 一档，
-            // 否则半透明后与页面几乎同色，只剩阴影能看出轮廓。
+            // 半透明并抬一档底色，否则与页面同色只剩阴影。
             colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
                 toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f),
                 toolbarContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
-            // 半透明底上补一圈 hairline：内容从下面经过时边界才不会糊掉。
+            // 补 hairline，内容经过时边界不糊。
             modifier = Modifier.drawWithContent {
                 drawContent()
                 drawRoundRect(
@@ -341,7 +328,7 @@ private fun NavPill(
 
 private val NavPillSize = 40.dp
 
-/** fade-through 节奏，合计 300ms（M3 medium2）。 */
+/** fade-through 节奏，合计 300ms。 */
 private const val FadeOutDuration = 90
 private const val FadeInDuration = 210
 
@@ -351,13 +338,7 @@ private fun fadeThroughIn(): EnterTransition =
 
 private fun fadeThroughOut(): ExitTransition = fadeOut(tween(FadeOutDuration))
 
-/**
- * 下滑收起、上滑展开。
- *
- * 累积的是「净位移」而不是「连续同向位移」：快速滑动时单帧位移本身带正负抖动，
- * 只要有一点反向就清零的话，累积会被反复打断，滑很久也够不到阈值。
- * 收起要连续净下滑 12dp，展开要净上滑 8dp，滞回差避免在临界点来回闪。
- */
+/** 净位移累积 + 双向滞回：单帧反向不清零，快扫也能到阈值；收起 12dp、展开 8dp。 */
 private class NavBarScrollState {
     var visible by mutableStateOf(true)
         private set

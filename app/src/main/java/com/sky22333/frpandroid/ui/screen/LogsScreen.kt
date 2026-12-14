@@ -70,7 +70,6 @@ private const val LEVEL_INFO = "info"
 private const val LEVEL_WARN = "warn"
 private const val LEVEL_ERROR = "error"
 
-/** 时间列宽，换行后仍与消息列对齐。 */
 private val TimeColumn = 62.dp
 
 @Composable
@@ -94,11 +93,10 @@ fun LogsScreen(modifier: Modifier = Modifier) {
         repository.observeLogs(level = level, keyword = keyword, limit = 150)
     }
     val logs by logsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-    // 放在 Composition 里，语言切换重建 Activity 时一起更新。
     val timeFormatter = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
 
     LaunchedEffect(logs.firstOrNull()?.uid, paused) {
-        // 瞬时定位：逐条播滚动动画会互相打断，还白占一帧。
+        // 瞬时定位：逐条动画会互相打断。
         if (!paused && logs.isNotEmpty()) listState.scrollToItem(0)
     }
 
@@ -118,7 +116,7 @@ fun LogsScreen(modifier: Modifier = Modifier) {
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // 操作放应用栏右上角：日志是全屏文本流，底部浮层会盖住正文。
+        // 放应用栏：底部浮层会盖住正文。
         TopAppBar(
             title = { Text(stringResource(R.string.logs_title)) },
             actions = {
@@ -128,7 +126,6 @@ fun LogsScreen(modifier: Modifier = Modifier) {
                         contentDescription = stringResource(
                             if (paused) R.string.logs_resume else R.string.logs_pause,
                         ),
-                        // 扁平样式没有容器可染色，暂停只靠图标与颜色表达。
                         tint = if (paused) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -232,7 +229,7 @@ private fun LevelFilter(
                 selected = selected == value,
                 onClick = { onSelect(value) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                // 关掉默认对勾：四段等宽居中，选中态靠填充色表达。
+                // 关掉默认对勾，选中态靠填充色。
                 icon = {},
             ) {
                 Text(text = label, style = MaterialTheme.typography.labelLarge)

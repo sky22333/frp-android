@@ -159,7 +159,6 @@ class FrpRepository(
 
     suspend fun isProfileActive(id: String): Boolean {
         val state = dao.getRuntimeStates().firstOrNull { it.id == id }?.state
-        // 只有运行中的实例才走 reload-on-save。
         return state == FrpInstanceStatus.Running
     }
 

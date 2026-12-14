@@ -178,7 +178,7 @@ fun ProfilesScreen(
                         top = Spacing.CardGap,
                         bottom = Spacing.FloatingClearance,
                     ),
-                    // 2dp 缝隙让每行的圆角露出来，0 间距会退化成一整块灰面。
+                    // 2dp 缝隙露出圆角，0 间距会连成一整块。
                     verticalArrangement = Arrangement.spacedBy(Spacing.SegmentGap),
                 ) {
                     itemsIndexed(
@@ -203,7 +203,6 @@ fun ProfilesScreen(
             }
 
             if (menuOpen) {
-                // 点空白收起菜单，避免误触底下的行。
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -227,12 +226,12 @@ fun ProfilesScreen(
                         )
                     }
                 },
-                // 组件自带 16dp 安全边距，补足到统一净空；导航栏不再由页面容器统一避让，这里自己让开。
+                // 组件自带 16dp，补足到统一净空；导航栏自己让。
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .navigationBarsPadding()
                     .padding(bottom = Spacing.FloatingClearance - 16.dp),
-                // 右对齐：三项宽度不同，左对齐会露出参差的圆角右缘。
+                // 右对齐：三项宽度不同，左对齐会露参差圆角。
                 horizontalAlignment = Alignment.End,
             ) {
                 FloatingActionButtonMenuItem(
@@ -259,7 +258,6 @@ fun ProfilesScreen(
                     icon = {
                         MenuGlyph(
                             icon = Icons.Rounded.Dns,
-                            // 与 frpc 同色，类型由图标区分。
                             container = MaterialTheme.colorScheme.primaryContainer,
                             content = MaterialTheme.colorScheme.primary,
                         )
@@ -301,7 +299,6 @@ fun ProfilesScreen(
     }
 }
 
-/** 菜单项图标徽标：28dp 圆底 + 18dp 图标。 */
 @Composable
 private fun MenuGlyph(
     icon: ImageVector,
@@ -323,7 +320,6 @@ private fun MenuGlyph(
     }
 }
 
-/** 菜单项文案：M3 规定用 label large。 */
 @Composable
 private fun MenuLabel(@StringRes resId: Int) {
     Text(
@@ -347,7 +343,6 @@ private fun ProfileRow(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = segmentedRowColors(),
-        // 类型由行首图标表达，副标题只留会变的信息（自启）。
         supportingContent = {
             Text(
                 text = stringResource(

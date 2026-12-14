@@ -110,7 +110,6 @@ class FrpForegroundService : Service() {
         }
     }
 
-    /** 启动并处理结果：成功后清待恢复标记，失败按策略进重试队列。 */
     private suspend fun startAndTrack(profile: FrpProfile) {
         val result = repository.start(profile)
         if (FrpRuntimePolicy.isStartSatisfied(result)) {
@@ -177,7 +176,7 @@ class FrpForegroundService : Service() {
         scope.launch {
             val desired = repository.getDesiredRunningProfiles()
             if (desired.isEmpty()) {
-                // 上次进程被杀可能留下 Running 的脏状态，这里对一次真实 native 状态。
+                // 进程被杀可能留下 Running 脏状态，这里对一次真实 native。
                 repository.initialize()
                 repository.setPendingStart(false)
                 stopSelf()
@@ -388,7 +387,7 @@ class FrpForegroundService : Service() {
     }
 
     private fun promoteToForegroundOrAbort(): Boolean {
-        // 经 startForegroundService 启动时须在 onStartCommand 返回前调用。
+        // 必须在 onStartCommand 返回前 startForeground。
         promoteToForeground()
         if (!FrpRuntimePermissions.hasNotificationPermission(this)) {
             scope.launch {

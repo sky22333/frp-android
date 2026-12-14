@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-/** M3E 形状阶梯：8 档全给，默认的 Shapes 仍是 M3 的 4/8/12/16/28。 */
 val FrpShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
@@ -32,7 +31,7 @@ val FrpShapes = Shapes(
     extraExtraLarge = RoundedCornerShape(52.dp),
 )
 
-/** 颜色跟随系统动态取色；API 24–30 无壁纸取色，退回 M3 基线。 */
+/** 系统动态取色；API 24–30 退回基线。 */
 @Composable
 fun FrpAndroidTheme(content: @Composable () -> Unit) {
     MaterialExpressiveTheme(
@@ -55,7 +54,7 @@ private fun frpColorScheme(): ColorScheme {
     }
 }
 
-/** 动效 token 的唯一出口；转场用 M3 fade-through 的固定时长，见 `MainActivity`。 */
+/** 动效 token 的唯一出口。 */
 object FrpMotion {
     @Composable
     fun <T> spatial(): FiniteAnimationSpec<T> = MaterialTheme.motionScheme.defaultSpatialSpec()

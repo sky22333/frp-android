@@ -1,5 +1,5 @@
 <resources>
-    <!-- 深色下窗口底色跟随 Dark 主题，系统栏同样透明、图标转白。 -->
+    <!-- 深色窗口底色 + 系统栏透明。 -->
     <style name="Theme.FrpAndroid.Base" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

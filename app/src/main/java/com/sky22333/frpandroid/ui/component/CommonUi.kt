@@ -47,38 +47,29 @@ import com.sky22333.frpandroid.ui.FrpMotion
 
 /** 全 App 唯一的间距来源。 */
 object Spacing {
-    /** 屏幕左右边距。 */
     val Screen = 16.dp
 
-    /** 同级卡片之间的纵向间隔。 */
     val CardGap = 8.dp
 
-    /** 不同分组之间的间隔。 */
     val SectionGap = 24.dp
 
-    /** 卡片内边距。 */
     val CardPadding = 16.dp
 
-    /** 行内元素间隔：图标与文字、并排控件。 */
     val Inner = 12.dp
 
-    /** 分组标题的上留白。 */
     val HeaderTop = 20.dp
 
-    /** 分组标题与下方容器的间隔。 */
     val HeaderBottom = 8.dp
 
-    /** 分段列表组内行距：靠这 2dp 露出每行圆角。 */
+    /** 组内 2dp 缝隙，正好露出每行圆角。 */
     val SegmentGap = 2.dp
 
-    /** 列表底部净空：避开底部浮起的胶囊。 */
+    /** 列表底部净空，避开胶囊。 */
     val FloatingClearance = 96.dp
 }
 
-/** 行首图形块尺寸，对应 M3 list leading 槽位。 */
 val GlyphSize: Dp = 40.dp
 
-/** 分组标题：结构性文本，不用强调色。 */
 @Composable
 fun SectionHeader(
     text: String,
@@ -92,7 +83,6 @@ fun SectionHeader(
     )
 }
 
-/** 统一文本输入框。 */
 @Composable
 fun FrpTextField(
     value: String,
@@ -122,7 +112,7 @@ fun FrpTextField(
     )
 }
 
-/** 菜单锚点：与触发元素同 Box，菜单才贴着触发点弹出。 */
+/** 菜单与触发元素同 Box，才能贴住触发点。 */
 @Composable
 fun AnchorMenu(
     expanded: Boolean,
@@ -137,7 +127,6 @@ fun AnchorMenu(
     }
 }
 
-/** 统一确认弹窗。 */
 @Composable
 fun FrpDialog(
     onDismissRequest: () -> Unit,
@@ -170,7 +159,6 @@ fun FrpDialog(
     )
 }
 
-/** 状态行：圆点 + 标签。 */
 @Composable
 fun StatusLine(
     status: FrpInstanceStatus,
@@ -207,7 +195,7 @@ private fun FrpInstanceStatus.label(): String = when (this) {
     FrpInstanceStatus.Stopped -> stringResource(R.string.status_stopped)
 }
 
-/** 只有运行/失败上色，停止态退成 outline。 */
+/** 运行/失败上色，停止退成 outline。 */
 @Composable
 private fun FrpInstanceStatus.dotColor(): Color = when (this) {
     FrpInstanceStatus.Running -> MaterialTheme.colorScheme.primary
@@ -216,7 +204,6 @@ private fun FrpInstanceStatus.dotColor(): Color = when (this) {
     FrpInstanceStatus.Stopped -> MaterialTheme.colorScheme.outline
 }
 
-/** 行首图形块。 */
 @Composable
 fun GlyphTile(
     icon: ImageVector,
@@ -224,7 +211,7 @@ fun GlyphTile(
     modifier: Modifier = Modifier,
     size: Dp = GlyphSize,
 ) {
-    // 非运行态不能用 surfaceContainerHigh：行底已是 Low，灰叠灰等于没有底。
+    // 行底已是 Low，灰叠灰等于没有底。
     val container = if (active) {
         MaterialTheme.colorScheme.primary
     } else {
@@ -250,7 +237,6 @@ fun GlyphTile(
     }
 }
 
-/** frpc = 出站隧道，frps = 监听服务端。 */
 @Composable
 fun ProfileTypeGlyph(
     type: FrpType,
@@ -266,7 +252,6 @@ fun ProfileTypeGlyph(
     )
 }
 
-/** 空状态，横向留白交给外层。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EmptyState(
@@ -329,7 +314,7 @@ fun ErrorLine(
     }
 }
 
-/** 分段列表行容器色：默认偏透明，落在页面上会发虚。 */
+/** 默认偏透明，落在页面上会发虚。 */
 @Composable
 fun segmentedRowColors(): ListItemColors = ListItemDefaults.segmentedColors(
     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
