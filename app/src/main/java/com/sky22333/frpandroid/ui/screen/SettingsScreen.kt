@@ -67,6 +67,8 @@ private const val AppearanceRows = 1
 private const val LogRows = 1
 private const val AboutRows = 2
 
+private const val ProjectUrl = "https://github.com/sky22333/frp-android"
+
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
@@ -268,6 +270,7 @@ fun SettingsScreen(
                         index = 1, count = AboutRows,
                         title = stringResource(R.string.settings_app_version),
                         subtitle = appVersion,
+                        onClick = { context.openProjectPage() },
                     )
                 }
             }
@@ -418,6 +421,13 @@ private fun Context.openNotificationSettings() {
             .setData("package:$packageName".toUri())
     }
     runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+/** 项目主页：交给系统挑浏览器，打不开时静默失败。 */
+private fun Context.openProjectPage() {
+    val intent = Intent(Intent.ACTION_VIEW, ProjectUrl.toUri())
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { startActivity(intent) }
 }
 
 private fun Context.requestIgnoreBatteryOptimization() {
