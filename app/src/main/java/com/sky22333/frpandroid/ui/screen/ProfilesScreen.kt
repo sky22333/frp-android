@@ -1,79 +1,57 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-
 package com.sky22333.frpandroid.ui.screen
 
+import android.net.Uri
+import com.sky22333.frpandroid.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.FileOpen
-import androidx.compose.material.icons.rounded.Inbox
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Router
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sky22333.frpandroid.R
 import com.sky22333.frpandroid.data.AppGraph
 import com.sky22333.frpandroid.frp.FrpProfile
 import com.sky22333.frpandroid.frp.FrpType
 import com.sky22333.frpandroid.frp.TomlValidator
-import com.sky22333.frpandroid.ui.component.AnchorMenu
-import com.sky22333.frpandroid.ui.component.EmptyState
-import com.sky22333.frpandroid.ui.component.FrpDialog
-import com.sky22333.frpandroid.ui.component.ProfileTypeGlyph
-import com.sky22333.frpandroid.ui.component.Spacing
-import com.sky22333.frpandroid.ui.component.segmentedRowColors
+import com.sky22333.frpandroid.ui.CouiTabPage
+import com.sky22333.frpandroid.ui.ProfileTypeIcon
+import com.sky22333.frpandroid.ui.isWideWindow
+import com.sky22333.frpandroid.ui.label
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.DropdownEntry
+import io.github.suqi8.coui.kmp.basic.DropdownItem
+import io.github.suqi8.coui.kmp.basic.EmptyState
+import io.github.suqi8.coui.kmp.basic.FloatingActionButton
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.SnackbarHostState
+import io.github.suqi8.coui.kmp.basic.Switch
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Add
+import io.github.suqi8.coui.kmp.icon.extended.Import
+import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.menu.OverlayIconDropdownMenu
+import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.COUILayoutGrid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -95,18 +73,21 @@ private const val SERVER_TEMPLATE = """bindPort = 7000
 
 @Composable
 fun ProfilesScreen(
+    bottomBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     onEditProfile: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val repository = remember(context) { AppGraph.repository(context) }
     val profiles by repository.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
+    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val validator = remember { TomlValidator() }
 
-    var menuOpen by remember { mutableStateOf(false) }
+    var actionsSheetOpen by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<FrpProfile?>(null) }
+    val importFailedMessage = stringResource(R.string.profiles_import_failed)
+    val importedNameFallback = stringResource(R.string.profiles_imported_name)
 
     fun createProfile(type: FrpType) {
         val id = UUID.randomUUID().toString()
@@ -131,13 +112,17 @@ fun ProfilesScreen(
                 runCatching {
                     context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 }.getOrNull()
-            } ?: return@launch
+            }
+            if (toml == null) {
+                snackbarHostState.showSnackbar(importFailedMessage)
+                return@launch
+            }
             val type = validator.suggestType(toml) ?: FrpType.Client
             val id = UUID.randomUUID().toString()
             repository.upsertProfile(
                 FrpProfile(
                     id = id,
-                    name = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.') ?: "imported",
+                    name = uri.displayName(importedNameFallback),
                     type = type,
                     toml = toml,
                     autoStart = false,
@@ -148,269 +133,210 @@ fun ProfilesScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        MediumFlexibleTopAppBar(
-            title = { Text(stringResource(R.string.profiles_title)) },
-            subtitle = if (profiles.isEmpty()) {
-                null
-            } else {
-                { Text(pluralStringResource(R.plurals.profiles_summary, profiles.size, profiles.size)) }
-            },
-            scrollBehavior = scrollBehavior,
-        )
-
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (profiles.isEmpty()) {
-                EmptyState(
-                    icon = Icons.Rounded.Inbox,
-                    title = stringResource(R.string.profiles_empty_title),
-                    body = stringResource(R.string.profiles_empty_body),
-                    modifier = Modifier.padding(horizontal = Spacing.Screen),
+    CouiTabPage(
+        title = stringResource(R.string.profiles_title),
+        modifier = modifier,
+        subtitle = if (profiles.isEmpty()) {
+            ""
+        } else {
+            pluralStringResource(R.plurals.profiles_summary, profiles.size, profiles.size)
+        },
+        wide = isWideWindow(),
+        snackbarHostState = snackbarHostState,
+        bottomBar = bottomBar,
+        floatingActionButton = {
+            // A plain FAB opening a COUI bottom sheet: unlike the speed dial it dims and dismisses on
+            // an outside tap, and the three actions get full-width rows with icons and labels.
+            FloatingActionButton(onClick = { actionsSheetOpen = true }) {
+                Icon(
+                    imageVector = COUIIcons.Add,
+                    contentDescription = stringResource(R.string.profiles_new),
                 )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentPadding = PaddingValues(
-                        start = Spacing.Screen,
-                        end = Spacing.Screen,
-                        top = Spacing.CardGap,
-                        bottom = Spacing.FloatingClearance,
-                    ),
-                    // 2dp 缝隙露出圆角，0 间距会连成一整块。
-                    verticalArrangement = Arrangement.spacedBy(Spacing.SegmentGap),
-                ) {
-                    itemsIndexed(
-                        items = profiles,
-                        key = { _, profile -> profile.id },
-                        contentType = { _, _ -> "profile" },
-                    ) { index, profile ->
-                        ProfileRow(
-                            profile = profile,
-                            index = index,
-                            count = profiles.size,
-                            onClick = { onEditProfile(profile.id) },
-                            onDelete = { pendingDelete = profile },
-                            onAutoStartChange = { enabled ->
-                                scope.launch {
-                                    repository.upsertProfile(profile.copy(autoStart = enabled))
-                                }
-                            },
-                        )
+            }
+        },
+        overlays = {
+            // The sheet stays composed while it animates out; `show` drives the transition.
+            OverlayBottomSheet(
+                show = actionsSheetOpen,
+                onDismissRequest = { actionsSheetOpen = false },
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(bottom = 56.dp)) {
+                    PreferenceCategory(title = stringResource(R.string.profiles_new))
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                    ) {
+                        CardListGroup {
+                            item {
+                                BasicComponent(
+                                    title = stringResource(R.string.profiles_new_frpc),
+                                    summary = stringResource(R.string.profiles_new_frpc_hint),
+                                    startAction = { ProfileTypeIcon(type = FrpType.Client) },
+                                    onClick = {
+                                        actionsSheetOpen = false
+                                        createProfile(FrpType.Client)
+                                    },
+                                )
+                            }
+                            item {
+                                BasicComponent(
+                                    title = stringResource(R.string.profiles_new_frps),
+                                    summary = stringResource(R.string.profiles_new_frps_hint),
+                                    startAction = { ProfileTypeIcon(type = FrpType.Server) },
+                                    onClick = {
+                                        actionsSheetOpen = false
+                                        createProfile(FrpType.Server)
+                                    },
+                                )
+                            }
+                            item {
+                                BasicComponent(
+                                    title = stringResource(R.string.profiles_import),
+                                    summary = stringResource(R.string.profiles_import_hint),
+                                    startAction = {
+                                        Icon(
+                                            imageVector = COUIIcons.Import,
+                                            contentDescription = null,
+                                            tint = COUITheme.colorScheme.primary,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        actionsSheetOpen = false
+                                        importLauncher.launch(arrayOf("text/*", "application/toml", "application/octet-stream"))
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
-
-            if (menuOpen) {
-                Box(
+            pendingDelete?.let { profile ->
+                OverlayDialog(
+                    show = true,
+                    title = stringResource(R.string.profiles_delete_title),
+                    summary = stringResource(R.string.profiles_delete_message, profile.name),
+                    onDismissRequest = { pendingDelete = null },
+                ) {
+                    DialogButtonBar(
+                        negative = DialogButtonBarAction(
+                            text = stringResource(R.string.action_cancel),
+                            onClick = { pendingDelete = null },
+                        ),
+                        positive = null,
+                        neutral = DialogButtonBarAction(
+                            text = stringResource(R.string.profiles_delete),
+                            onClick = {
+                                pendingDelete = null
+                                scope.launch { repository.deleteProfile(profile.id) }
+                            },
+                        ),
+                    )
+                }
+            }
+        },
+    ) {
+        if (profiles.isEmpty()) {
+            item(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.profiles_empty_title),
+                    subtitle = stringResource(R.string.profiles_empty_body),
+                    actionText = stringResource(R.string.profiles_new),
+                    onActionClick = { actionsSheetOpen = true },
                     modifier = Modifier
-                        .fillMaxSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { menuOpen = false },
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(vertical = 32.dp),
                 )
             }
-
-            FloatingActionButtonMenu(
-                expanded = menuOpen,
-                button = {
-                    ToggleFloatingActionButton(
-                        checked = menuOpen,
-                        onCheckedChange = { menuOpen = it },
-                    ) {
-                        Icon(
-                            imageVector = if (checkedProgress < 0.5f) Icons.Rounded.Add else Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.profiles_new),
-                        )
+        } else {
+            item(key = "profiles") {
+                PreferenceCategory(title = stringResource(R.string.profiles_section_list))
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 16.dp),
+                ) {
+                    CardListGroup {
+                        profiles.forEach { profile ->
+                            item(key = profile.id) {
+                                ProfileRow(
+                                    profile = profile,
+                                    onClick = { onEditProfile(profile.id) },
+                                    onDelete = { pendingDelete = profile },
+                                    onAutoStartChange = { enabled ->
+                                        scope.launch {
+                                            repository.upsertProfile(profile.copy(autoStart = enabled))
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
-                },
-                // 组件自带 16dp，补足到统一净空；导航栏自己让。
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .navigationBarsPadding()
-                    .padding(bottom = Spacing.FloatingClearance - 16.dp),
-                // 右对齐：三项宽度不同，左对齐会露参差圆角。
-                horizontalAlignment = Alignment.End,
-            ) {
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        menuOpen = false
-                        createProfile(FrpType.Client)
-                    },
-                    text = { MenuLabel(R.string.profiles_new_frpc) },
-                    icon = {
-                        MenuGlyph(
-                            icon = Icons.Rounded.Router,
-                            container = MaterialTheme.colorScheme.primaryContainer,
-                            content = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        menuOpen = false
-                        createProfile(FrpType.Server)
-                    },
-                    text = { MenuLabel(R.string.profiles_new_frps) },
-                    icon = {
-                        MenuGlyph(
-                            icon = Icons.Rounded.Dns,
-                            container = MaterialTheme.colorScheme.primaryContainer,
-                            content = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        menuOpen = false
-                        importLauncher.launch(arrayOf("text/*", "application/toml", "application/octet-stream"))
-                    },
-                    text = { MenuLabel(R.string.profiles_import) },
-                    icon = {
-                        MenuGlyph(
-                            icon = Icons.Rounded.FileOpen,
-                            container = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            content = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                )
+                }
             }
         }
     }
-
-    pendingDelete?.let { profile ->
-        FrpDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = stringResource(R.string.profiles_delete),
-            text = stringResource(R.string.profiles_delete_message, profile.name),
-            confirmLabel = stringResource(R.string.profiles_delete),
-            onConfirm = {
-                pendingDelete = null
-                scope.launch { repository.deleteProfile(profile.id) }
-            },
-            dismissLabel = stringResource(R.string.action_cancel),
-            destructive = true,
-        )
-    }
-}
-
-@Composable
-private fun MenuGlyph(
-    icon: ImageVector,
-    container: Color,
-    content: Color,
-) {
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .background(container, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(18.dp),
-        )
-    }
-}
-
-@Composable
-private fun MenuLabel(@StringRes resId: Int) {
-    Text(
-        text = stringResource(resId),
-        style = MaterialTheme.typography.labelLargeEmphasized,
-    )
 }
 
 @Composable
 private fun ProfileRow(
     profile: FrpProfile,
-    index: Int,
-    count: Int,
     onClick: () -> Unit,
     onDelete: () -> Unit,
     onAutoStartChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
+    val colors = COUITheme.colorScheme
+    val editLabel = stringResource(R.string.profiles_edit)
+    val deleteLabel = stringResource(R.string.profiles_delete)
 
-    SegmentedListItem(
-        onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = segmentedRowColors(),
-        supportingContent = {
-            Text(
-                text = stringResource(
+    BasicComponent(
+        modifier = modifier,
+        title = profile.name,
+        summary = buildString {
+            append(profile.type.label())
+            append(" · ")
+            append(
+                stringResource(
                     if (profile.autoStart) R.string.profiles_auto_start else R.string.profiles_manual_start,
                 ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        leadingContent = {
-            ProfileTypeGlyph(type = profile.type, active = false)
+        startAction = {
+            ProfileTypeIcon(type = profile.type, tint = colors.primary)
         },
-        trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.CardGap),
+        endActions = {
+            Switch(
+                checked = profile.autoStart,
+                onCheckedChange = onAutoStartChange,
+            )
+            Spacer(Modifier.width(COUILayoutGrid.ColumnGap))
+            OverlayIconDropdownMenu(
+                entry = DropdownEntry(
+                    items = listOf(
+                        DropdownItem(text = editLabel, onClick = onClick),
+                        DropdownItem(text = deleteLabel, alert = true, onClick = onDelete),
+                    ),
+                ),
             ) {
-                Switch(
-                    checked = profile.autoStart,
-                    onCheckedChange = onAutoStartChange,
+                Icon(
+                    imageVector = COUIIcons.More,
+                    contentDescription = stringResource(R.string.action_more),
+                    tint = colors.labelSecondary,
+                    modifier = Modifier.size(24.dp),
                 )
-                AnchorMenu(
-                    expanded = menuOpen,
-                    onDismiss = { menuOpen = false },
-                    trigger = {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(R.string.action_more),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                ) {
-                    DropdownMenuItem(
-                        onClick = {
-                            menuOpen = false
-                            onClick()
-                        },
-                        text = { Text(stringResource(R.string.profiles_edit)) },
-                        leadingIcon = {
-                            Icon(imageVector = Icons.Rounded.Edit, contentDescription = null)
-                        },
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        onClick = {
-                            menuOpen = false
-                            onDelete()
-                        },
-                        text = { Text(stringResource(R.string.profiles_delete)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Delete,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        },
-                    )
-                }
             }
         },
-    ) {
-        Text(
-            text = profile.name,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+        onClick = onClick,
+    )
+}
+
+/** The imported profile name: the file name without its extension, or the localized fallback. */
+private fun Uri.displayName(fallback: String): String {
+    val segment = lastPathSegment ?: return fallback
+    val name = segment.substringAfterLast('/').substringBeforeLast('.')
+    return name.ifBlank { fallback }
 }

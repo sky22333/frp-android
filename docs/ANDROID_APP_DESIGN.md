@@ -5,10 +5,10 @@
 ## 技术栈
 
 ```text
-AGP 9.5.3 · Gradle 9.9.4 · Kotlin 2.3.21（AGP 内置，无 kotlin-android 插件）
-Compose BOM 2026.12.00 · material3 1.5.0（M3 Expressive）
-Room 2.8.5 · DataStore 1.3.0 · WorkManager 2.12.0 · Navigation 2.10.2
-frp 内核 v0.72.1（gomobile 绑定）· tomlj 2.2.0 · material-kolor 5.0.1
+AGP 9.5.3 · Gradle 9.9.4 · Kotlin 2.4.21（AGP 内置，无 kotlin-android 插件）
+COUI 2.3.0（coui-ui / coui-preference / coui-blur / coui-icons / coui-squircle / coui-nav）
+Room 2.8.5 · DataStore 1.3.0 · WorkManager 2.12.0 · kotlinx.serialization 1.13.0
+frp 内核 v0.72.1（gomobile 绑定）· tomlj 2.2.0
 ```
 
 ## 项目结构
@@ -26,12 +26,12 @@ frp-android/
 │     ├─ main/AndroidManifest.xml          # 权限、Activity、前台服务、开机接收器
 │     ├─ main/java/com/sky22333/frpandroid/
 │     │  ├─ FrpAndroidApplication.kt       # 恢复自启、日志清理、网络监听
-│     │  ├─ MainActivity.kt                # Compose 入口、导航、系统栏
+│     │  ├─ MainActivity.kt                # COUITheme 入口、系统栏、深链
 │     │  ├─ LocaleController.kt            # 应用级语言包装
 │     │  ├─ frp/                           # 内核接入：Bridge / RuntimeManager / Models / TomlValidator
 │     │  ├─ data/                          # Room、DataStore、Repository、AppGraph、TLS 文件
 │     │  ├─ runtime/                       # 前台服务、Worker、Receiver、权限、重试策略
-│     │  └─ ui/                            # Theme、通用组件、五个页面
+│     │  └─ ui/                            # CouiBlur / CouiPage 骨架、AppNavigation、FrpUi、五个页面
 │     ├─ main/res/                         # 中英文字符串、图标、备份规则
 │     └─ test/java/…                       # JVM 单元测试
 ├─ ci/                                     # build-frplib / validate-frplib / collect-apks
@@ -102,75 +102,31 @@ compileSdk: 37
 重试间隔：10s / 30s / 1min / 2min / 5min，之后最多每 10 分钟一次
 ```
 
-## UI 规范（M3 Expressive）
+## UI 规范（COUI 17 / ColorOS 17）
 
-- 主题使用 `MaterialExpressiveTheme` + `MotionScheme.expressive()`，并显式传入 8 级形状阶梯 `FrpShapes`（8/12/18/26/32/36/44/52）。
-  Compose 默认的 `Shapes` 仍是 M3 的 4/8/12/16/28，不覆盖就只是"配了 M3E 主题的 M3 界面"。
-- 排版直接用 Material3 的 15 个 `*Emphasized` 槽位（`titleMediumEmphasized`、`displayMediumEmphasized`…），
-  不再自己 copy 字重造一套"强调字阶"。
-- **只用官方组件，不拿 MD3 现画 M3E 的样子**。当前用到的 M3E 组件：
-  `HorizontalFloatingToolbar`（底部浮动胶囊导航）、`FloatingActionButtonMenu` + `ToggleFloatingActionButton` + `FloatingActionButtonMenuItem`（新建菜单）、
-  `SegmentedListItem` + `ListItemDefaults.segmentedShapes`（配置与设置列表）、
-  `MediumFlexibleTopAppBar` / `LargeFlexibleTopAppBar`、`SingleChoiceSegmentedButtonRow`、`LoadingIndicator`、`MaterialShapes.toShape()`、
-  `MenuDefaults`（菜单分组）。
-- 形状一律引用 `MaterialTheme.shapes.*`：卡片 `medium`（18dp）、弹窗/大容器 `extraLarge`（36dp）、输入框与行首图形 `small`（12dp）。
-  页面里不再出现 `RoundedCornerShape`。
-- 分段列表组内留 `Spacing.SegmentGap`（2dp），首尾圆角交给 `segmentedShapes(index, count)`。0 间隙会让中间行退化成一整块灰面，失去分段语义。
-- 应用栏固定在滚动容器外，由 `scrollBehavior` 驱动折叠（不在 LazyColumn 里当 item，否则折叠时机和内容错位）。
-- 底部导航是浮起胶囊：`HorizontalFloatingToolbar` 容器色 `surfaceContainerHigh` + 80% 不透明度 + 1dp `outlineVariant` 描边，
-  选中项是 40dp 实心圆 + `primary`，图标 21→24dp 过渡。NavHost 不为胶囊、也不为导航栏留位，
-  内容一路铺到屏幕底，滚动时从胶囊和三键导航键后面穿过；各页列表底部留 `Spacing.FloatingClearance`（96dp），
-  保证最后一项能滚出胶囊。编辑页是表单，底部改用 `safeDrawing` 让开导航栏与键盘（不穿透）。
-  配置页 FAB 自己加 `navigationBarsPadding`，保持与胶囊的间距不变。
-  Compose 没有官方背景模糊 API，所以是"半透明"而非真正的磨砂；要真磨砂需引第三方 backdrop 库。
-  胶囊距底 16dp，配置页 FAB 用同一净空上移；底栏在编辑页隐藏。
-  首页/配置/设置用 medium/large flexible，编辑与日志用 small。
-- 动效只从 `FrpMotion` 取：spatial 管位移/尺寸/形状（可回弹），effects 管颜色/透明度（不过冲）。
-  页面里不写 `tween(时长)`；唯一的例外是顶层 fade-through，它需要精确的 90/210ms 节奏。
-- 卡片内边距 16dp、卡间距 8dp、行内元素 12dp、分组间 24dp，全部来自 `Spacing`，不再有散落 magic number。
-- 强调色只出现在「运行中」与主操作：hero 容器固定 `surfaceContainerLow` + 1dp `outlineVariant` 描边
-  （`surfaceContainerHighest` 是 surface 阶梯里最深的一档，放在页面最上方会比正文和导航栏都重，壁纸取色一深就突兀），
-  彩色只落在 6dp 的仪表环和主按钮上（浅色主题下 surface 各级明度差只有 1–2 L*，纯色块撑不起层级）；
-  分组标题等结构性文本用 `onSurfaceVariant`。
-- 胶囊随滚动收起/展开：`NestedScrollConnection.onPostScroll` 只认 `consumed.y`——内容真的滚了才切换，
-  首页这种不足一屏的页面拖动不会误收起。累积的是**净位移**，不是连续同向位移：快速滑动时单帧位移本身带正负抖动，
-  「一有反向就清零」会被反复打断，滑很久也够不到阈值。收起要净下滑 12dp、展开要净上滑 8dp，
-  滞回差避免临界点来回闪；不按 `source` 过滤，快速轻扫的位移大多落在 fling 里，漏掉就永远收不起来。换页重置为可见。
-  胶囊是浮层，收起走 `AnimatedVisibility` 的位移 + 淡出，不牵动内容布局；
-  列表底部 `FloatingClearance` 固定不变，否则收起时 padding 变小会让滚动位置跳动。
-
-- 系统栏（状态栏与三键导航）一律透明：`SystemBarStyle.auto(0, 0)` 关掉遮罩，再显式把
-  `navigationBarColor` 清成透明——该 setter 虽已废弃，仍决定三键导航栏的底色，OEM 上尤其不能省；
-  `enableEdgeToEdge` 自己会把 `isNavigationBarContrastEnforced` 重新打开，所以关遮罩必须排在它后面。
-  `Surface` 铺满窗口，栏区直接透出页面底色。不这样做时系统会在三键导航区叠一层对比度遮罩，
-  页面底部出现一条比正文更深/更浅的带，切页时还会因底色不同而跳变。
-  这套设置只在暗色切换时才重跑（`DisposableEffect(darkMode)`），不随每次重组反复写系统栏。
-  深色模式还要 `values-night` 把窗口底色换成 Dark，否则首帧或未覆盖区域仍会露白。
-  API 24–28 的三键导航由系统强制半透明黑，平台层面移不掉。
-
-- **颜色完全跟随系统动态取色**（`dynamicLightColorScheme` / `dynamicDarkColorScheme`），App 不提供任何配色选项。
-  API 24–30 没有系统取色能力，退回 `lightColorScheme()` / `darkColorScheme()` 基线。
-  教训：自己维护种子色+色板时，TonalSpot 会把种子彩度砍掉一大截（#5646D6 → #5C5987），
-  而 `Fidelity`/`Vibrant` 又会让浅色主题的 `primaryContainer` 变成深色块、与官方组件的容器假设冲突；
-  再加上一大块 `primaryContainer` 色面压过内容，最终就是"整页一块一块的紫"。现在不留任何色值常量。
-- 状态在列表里用 `StatusLine`（6dp 圆点 + `labelMedium`），不用带底色的胶囊：胶囊的面积和重量仅次于标题，
-  会把"运行中"这种低信息量的文字做成色块。
-- 环形仪表（`CircularProgressIndicator` + `progress = {}`）只承担"几个在跑 / 一共几个"一个信息，环用 `primary`，数字用 `onPrimaryContainer`。
-- 页面级操作（日志的暂停/复制/清空）放 `TopAppBar` 的 `actions`，扁平图标按钮，不套浮动容器：
-  日志是全屏文本流，底部再压一个浮起胶囊等于在正文上盖一块色板。暂停态只靠图标（PlayArrow）与 `primary` 染色表达。
-  `HorizontalFloatingToolbar` 在紧凑屏上只适合少量控件且内容需要浮层的场景，本项目当前没有这种页面。
-- 页面区域色固定：内容区 `surface`，底部导航 `surfaceContainer`，日志流 `surfaceContainerLowest`，跨断点不换角色。
-- 顶层导航用 fade-through（退出 90ms → 进入 210ms，带 1/32 屏高的上浮）。
-  不再做 shared bounds：它与 fade-through 同时作用于同一次跳转，两个动画都在改尺寸和位置，观感是"抖一下"。
-- 菜单必须锚在触发元素上：`AnchorMenu` 把 trigger 与 `DropdownMenu` 关在同一个 Box 里。
-  直接放进整行 Box，菜单会从行的左上角长出来并盖住下一行。
-- 文本输入统一走 `FrpTextField`（12dp 圆角、`bodyLarge`、可选等宽），不在页面里各写一遍 `OutlinedTextField`。
-- 输入区必须 `imePadding()`，否则键盘会盖住滚动区底部。
-- 编辑页主操作在应用栏右上角，用 `TextButton` 而不是图标："保存"与"保存并重启"没有能互相区分的图标。
-  实例运行时主操作为"保存并重启"，"仅保存"收进溢出菜单；未运行时只有一个"保存"。
-  不做固定底部操作条：全 App 只有它需要一条实心底栏，会与"内容铺满 + 单一浮层"的其余页面割裂。
-- 破坏性操作（删除配置、删除私钥）弹窗的确认按钮用 `error` 色，与"取消"区分权重。
-- 抽象装饰形状只用于图像类元素（空状态底座），不放在文本容器上；hero 时刻全局不超过两处。
+- 全部页面基于 COUI 2.3.0（`io.github.suqi8.coui.kmp`），不引入 Material 3 或 AndroidX Navigation。
+- 主题：`COUITheme(controller = ThemeController(ColorSchemeMode.System))`，颜色只取 `COUITheme.colorScheme`，文字只取 `COUITheme.textStyles`，不写死 UI 色值。
+- 页面骨架：`ui/CouiBlur.kt` + `ui/CouiPage.kt`（来自 `coui-app` 技能的页面配方）。
+  `CouiPageScaffold` 负责折叠顶栏、顶栏凝光 `TopAppBarGlow`、页面 `layerBackdrop` 录制、弹层模糊桥接、滚动条与 Snackbar；
+  `CouiPage` 是带 `LazyColumn` 的标准页，`CouiTabPage` 额外提供底部 `FloatingNavigationBar` 槽位与 `FloatingNavigationBarScrim` 渐隐。
+- 布局节奏：设置/列表内容统一 `PreferenceCategory` + `Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp))` + `CardListGroup { item { … } }`，
+  行组件使用 `SwitchPreference` / `ArrowPreference` / `BasicComponent` / `OverlayDropdownPreference` / `InputView` / `TextField`；
+  不手画分割线、不给行图标额外加间距。
+- 弹层：所有 `OverlayDialog` / `OverlayListPopup` 都位于 `Scaffold` 内容内；对话框放进页面的 `overlays = { … }`，按钮统一 `DialogButtonBar`，
+  破坏性操作放 `neutral` 槽。`OverlayListPopup` 与触发按钮包在同一个 `Box` 内。
+- 材质模糊：`CouiPageScaffold` 在 `Scaffold` 之上提供 `LocalPanelMaterialBlur`（与 `LocalPopupMaterialBlur` 共用页面 backdrop 的 provider），
+  因此 `OverlayDialog` / `OverlayBottomSheet` 以及库内自带的列表、输入、下拉对话框都由 COUI 2.3.0 自动使用
+  `MaterialBlurDefaults.dialog(isDark)` 的模糊面板与材质描边，页面不再手动传 `backgroundModifier`。
+  `isRuntimeShaderSupported()` 为 false 或模糊被关闭时 provider 返回 null，COUI 自动回退为不透明面板与实心顶栏。`coui-blur` 声明 minSdk 33，App 保留 minSdk 24，
+  通过 `tools:overrideLibrary` 合并并保证所有模糊调用都经过能力判断。
+- 搜索：日志页的搜索框是 `TopAppBarSearchBar` + `rememberTopAppBarSearchState`，与顶栏联动；
+  页面列表挂 `Modifier.topAppBarSearchContent`，搜索结果列表挂 `Modifier.topAppBarSearchResults`，不在页面内做静态过滤。
+- 底部导航：`FloatingNavigationBar` 提供四个顶层入口，每个顶层页面在内容底部放 `FloatingNavigationBarScrim`，列表底部留出导航栏高度。
+- 导航：`coui-nav` 的 `NavDisplay` + `rememberNavBackStack`，路由为 `@Serializable` 的 `Route`；编辑页开启左滑返回，系统返回手势由 `NavDisplay` 统一处理。
+- 文案：UI 文案统一放在 Android 字符串资源 `res/values/strings.xml` 与 `res/values-zh-rCN/strings.xml`（纯 Android 工程使用 AGP 内置 Kotlin，
+  Compose Resources 的 Gradle 资源生成只支持 KMP 工程，因此不启用 Compose Resources）；界面状态只保存 id / 索引 / 枚举，不保存展示文本。
+- 图标：统一使用 `coui-icons` 的 `COUIIcons.*`，行内图标 `Modifier.size(24.dp)`，由行组件负责与标题的间距。
+- 交互：删除配置、清空日志、删除私钥均使用 `OverlayDialog` + `DialogButtonBar` 二次确认；复制、TLS 导入/删除、校验结果通过 Snackbar 或 `TopTips` 反馈。
 
 ## 性能约束
 

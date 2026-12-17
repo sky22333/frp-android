@@ -386,7 +386,7 @@ class FrpRepository(
 
     suspend fun clearLogs() {
         logConsumerJob?.cancelAndJoin()
-        while (logChannel.tryReceive().isSuccess) Unit
+        while (logChannel.tryReceive().isSuccess) { /* drain */ }
         try {
             logWriteMutex.withLock {
                 logsSinceTrim = 0

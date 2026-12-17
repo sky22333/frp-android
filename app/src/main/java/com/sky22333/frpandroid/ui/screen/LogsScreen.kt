@@ -1,53 +1,32 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-
 package com.sky22333.frpandroid.ui.screen
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Inbox
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,10 +36,32 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sky22333.frpandroid.R
 import com.sky22333.frpandroid.data.AppGraph
 import com.sky22333.frpandroid.frp.FrpLog
-import com.sky22333.frpandroid.ui.component.EmptyState
-import com.sky22333.frpandroid.ui.component.FrpTextField
-import com.sky22333.frpandroid.ui.component.Spacing
-import kotlinx.coroutines.delay
+import com.sky22333.frpandroid.ui.CouiPageScaffold
+import com.sky22333.frpandroid.ui.couiPageScroll
+import com.sky22333.frpandroid.ui.isWideWindow
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.EmptyState
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.SegmentButton
+import io.github.suqi8.coui.kmp.basic.SnackbarHostState
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
+import io.github.suqi8.coui.kmp.basic.rememberTopAppBarSearchState
+import io.github.suqi8.coui.kmp.basic.topAppBarSearchContent
+import io.github.suqi8.coui.kmp.basic.topAppBarSearchResults
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Clear
+import io.github.suqi8.coui.kmp.icon.extended.Copy
+import io.github.suqi8.coui.kmp.icon.extended.Pause
+import io.github.suqi8.coui.kmp.icon.extended.Play
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -70,41 +71,59 @@ private const val LEVEL_INFO = "info"
 private const val LEVEL_WARN = "warn"
 private const val LEVEL_ERROR = "error"
 
+private val LevelOptions = listOf(null, LEVEL_INFO, LEVEL_WARN, LEVEL_ERROR)
 private val TimeColumn = 62.dp
 
+private data class LogLine(
+    val time: String,
+    val level: String,
+    val message: String,
+)
+
 @Composable
-fun LogsScreen(modifier: Modifier = Modifier) {
+fun LogsScreen(
+    bottomBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val repository = remember(context) { AppGraph.repository(context) }
     val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val pageListState = rememberLazyListState()
+    val resultsListState = rememberLazyListState()
 
-    var level by remember { mutableStateOf<String?>(null) }
-    var keywordInput by remember { mutableStateOf("") }
-    var keyword by remember { mutableStateOf("") }
-    var paused by remember { mutableStateOf(false) }
+    var level by rememberSaveable { mutableStateOf<String?>(null) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var paused by rememberSaveable { mutableStateOf(false) }
+    var clearConfirm by remember { mutableStateOf(false) }
 
-    LaunchedEffect(keywordInput) {
-        delay(300)
-        keyword = keywordInput
-    }
+    val searchState = rememberTopAppBarSearchState(active = searching)
 
-    val logsFlow = remember(level, keyword) {
-        repository.observeLogs(level = level, keyword = keyword, limit = 150)
-    }
-    val logs by logsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val pageLogs by repository.observeLogs(level = level, limit = 150)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    // The keyword query stays idle outside search; this avoids a second live Room query.
+    val resultLogs by remember(level, query, searching) {
+        if (searching) repository.observeLogs(level = level, keyword = query, limit = 150)
+        else emptyFlow<List<FrpLog>>()
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     val timeFormatter = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
 
-    LaunchedEffect(logs.firstOrNull()?.uid, paused) {
-        // 瞬时定位：逐条动画会互相打断。
-        if (!paused && logs.isNotEmpty()) listState.scrollToItem(0)
+    LaunchedEffect(pageLogs.firstOrNull()?.uid, paused) {
+        if (!paused && !searching && pageLogs.isNotEmpty()) pageListState.scrollToItem(0)
+    }
+    LaunchedEffect(resultLogs.firstOrNull()?.uid, paused, searching) {
+        if (!paused && searching && resultLogs.isNotEmpty()) resultsListState.scrollToItem(0)
     }
 
-    val copiedToast = pluralStringResource(R.plurals.logs_copied, logs.size, logs.size)
+    val activeLogs = if (searching) resultLogs else pageLogs
+    val copiedMessage = pluralStringResource(R.plurals.logs_copied, activeLogs.size, activeLogs.size)
+    val nothingToCopy = stringResource(R.string.logs_nothing_to_copy)
 
     fun copyLogs() {
+        val logs = activeLogs
         if (logs.isEmpty()) {
-            Toast.makeText(context, R.string.logs_nothing_to_copy, Toast.LENGTH_SHORT).show()
+            scope.launch { snackbarHostState.showSnackbar(nothingToCopy) }
             return
         }
         val text = logs.joinToString("\n") { log ->
@@ -112,168 +131,241 @@ fun LogsScreen(modifier: Modifier = Modifier) {
         }
         context.getSystemService(ClipboardManager::class.java)
             .setPrimaryClip(ClipData.newPlainText("frp logs", text))
-        Toast.makeText(context, copiedToast, Toast.LENGTH_SHORT).show()
+        scope.launch { snackbarHostState.showSnackbar(copiedMessage) }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        // 放应用栏：底部浮层会盖住正文。
-        TopAppBar(
-            title = { Text(stringResource(R.string.logs_title)) },
-            actions = {
-                IconButton(onClick = { paused = !paused }) {
-                    Icon(
-                        imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                        contentDescription = stringResource(
-                            if (paused) R.string.logs_resume else R.string.logs_pause,
-                        ),
-                        tint = if (paused) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-                IconButton(onClick = ::copyLogs) {
-                    Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = stringResource(R.string.logs_copy),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { scope.launch { repository.clearLogs() } }) {
-                    Icon(
-                        imageVector = Icons.Rounded.DeleteSweep,
-                        contentDescription = stringResource(R.string.logs_clear),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-        )
-
-        Column(
-            modifier = Modifier.padding(horizontal = Spacing.Screen),
-            verticalArrangement = Arrangement.spacedBy(Spacing.CardGap),
-        ) {
-            LevelFilter(
-                selected = level,
-                onSelect = { level = it },
-            )
-
-            FrpTextField(
-                value = keywordInput,
-                onValueChange = { keywordInput = it },
-                placeholder = stringResource(R.string.logs_keyword),
-                leadingIcon = Icons.Rounded.Search,
-                trailingIcon = if (keywordInput.isBlank()) {
-                    null
-                } else {
-                    {
-                        IconButton(onClick = { keywordInput = "" }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.logs_clear),
-                            )
-                        }
-                    }
-                },
-            )
-        }
-
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (logs.isEmpty()) {
-                EmptyState(
-                    icon = Icons.Rounded.Inbox,
-                    title = stringResource(R.string.logs_empty_title),
-                    body = stringResource(R.string.logs_empty_body),
-                    modifier = Modifier.padding(horizontal = Spacing.Screen),
-                )
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = Spacing.Screen,
-                        end = Spacing.Screen,
-                        top = Spacing.CardGap,
-                        bottom = Spacing.FloatingClearance,
+    CouiPageScaffold(
+        title = stringResource(R.string.logs_title),
+        modifier = modifier,
+        wide = isWideWindow(),
+        actions = {
+            val colors = COUITheme.colorScheme
+            IconButton(onClick = { paused = !paused }) {
+                Icon(
+                    imageVector = if (paused) COUIIcons.Play else COUIIcons.Pause,
+                    contentDescription = stringResource(
+                        if (paused) R.string.logs_resume else R.string.logs_pause,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    tint = if (paused) colors.primary else colors.labelSecondary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            IconButton(onClick = ::copyLogs) {
+                Icon(
+                    imageVector = COUIIcons.Copy,
+                    contentDescription = stringResource(R.string.logs_copy),
+                    tint = colors.labelSecondary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            IconButton(onClick = { clearConfirm = true }) {
+                Icon(
+                    imageVector = COUIIcons.Clear,
+                    contentDescription = stringResource(R.string.logs_clear),
+                    tint = colors.error,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        },
+        topBarSearchState = searchState,
+        topBarBottomContent = {
+            TopAppBarSearchBar(
+                query = query,
+                onQueryChange = { query = it },
+                expanded = searching,
+                onExpandedChange = { active ->
+                    searching = active
+                    if (!active) query = ""
+                },
+                cancelText = stringResource(R.string.action_cancel),
+                label = stringResource(R.string.logs_keyword),
+            )
+        },
+        snackbarHostState = snackbarHostState,
+        bottomBar = bottomBar,
+    ) { contentScope ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (searchState.isContentVisible) {
+                LazyColumn(
+                    state = pageListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .couiPageScroll(contentScope)
+                        .topAppBarSearchContent(searchState),
+                    contentPadding = contentScope.contentPadding,
+                    flingBehavior = rememberCOUIFlingBehavior(),
                 ) {
-                    items(items = logs, key = FrpLog::uid, contentType = { "log" }) { log ->
-                        LogRow(log = log, formatter = timeFormatter)
-                    }
+                    logsList(
+                        level = level,
+                        logs = pageLogs,
+                        formatter = timeFormatter,
+                        emptyTitle = R.string.logs_empty_title,
+                        emptyBody = R.string.logs_empty_body,
+                        onLevelSelect = { level = it },
+                    )
+                }
+            }
+
+            if (searchState.isResultsVisible) {
+                LazyColumn(
+                    state = resultsListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .couiPageScroll(contentScope)
+                        .topAppBarSearchResults(searchState),
+                    contentPadding = contentScope.contentPadding,
+                    flingBehavior = rememberCOUIFlingBehavior(),
+                ) {
+                    logsList(
+                        level = level,
+                        logs = resultLogs,
+                        formatter = timeFormatter,
+                        emptyTitle = R.string.logs_no_matches_title,
+                        emptyBody = R.string.logs_no_matches_body,
+                        onLevelSelect = { level = it },
+                    )
+                }
+            }
+
+            FloatingNavigationBarScrim(modifier = Modifier.align(Alignment.BottomCenter))
+
+            if (clearConfirm) {
+                OverlayDialog(
+                    show = true,
+                    title = stringResource(R.string.logs_clear_title),
+                    summary = stringResource(R.string.logs_clear_message),
+                    onDismissRequest = { clearConfirm = false },
+                ) {
+                    DialogButtonBar(
+                        negative = DialogButtonBarAction(
+                            text = stringResource(R.string.action_cancel),
+                            onClick = { clearConfirm = false },
+                        ),
+                        positive = null,
+                        neutral = DialogButtonBarAction(
+                            text = stringResource(R.string.logs_clear),
+                            onClick = {
+                                clearConfirm = false
+                                scope.launch { repository.clearLogs() }
+                            },
+                        ),
+                    )
                 }
             }
         }
     }
 }
 
+private fun LazyListScope.logsList(
+    level: String?,
+    logs: List<FrpLog>,
+    formatter: SimpleDateFormat,
+    emptyTitle: Int,
+    emptyBody: Int,
+    onLevelSelect: (String?) -> Unit,
+) {
+    item(key = "filter") {
+        LogLevelFilter(selected = level, onSelect = onLevelSelect)
+    }
+    if (logs.isEmpty()) {
+        item(key = "empty") {
+            EmptyState(
+                title = stringResource(emptyTitle),
+                subtitle = stringResource(emptyBody),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(vertical = 32.dp),
+            )
+        }
+    } else {
+        item(key = "logs") {
+            LogsCard(logs = logs, formatter = formatter)
+        }
+    }
+    item(key = "tail") { Spacer(Modifier.height(32.dp)) }
+}
+
 @Composable
-private fun LevelFilter(
+private fun LogLevelFilter(
     selected: String?,
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val allLabel = stringResource(R.string.logs_all)
-    val options = remember(allLabel) {
-        listOf(
-            null to allLabel,
-            LEVEL_INFO to "INFO",
-            LEVEL_WARN to "WARN",
-            LEVEL_ERROR to "ERROR",
-        )
+    val labels = listOf(allLabel, "INFO", "WARN", "ERROR")
+    SegmentButton(
+        items = labels,
+        selectedIndex = LevelOptions.indexOf(selected).takeIf { it >= 0 } ?: 0,
+        onSelectedIndexChange = { index -> onSelect(LevelOptions[index]) },
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 12.dp),
+    )
+}
+
+@Composable
+private fun LogsCard(
+    logs: List<FrpLog>,
+    formatter: SimpleDateFormat,
+    modifier: Modifier = Modifier,
+) {
+    // Format once per data change instead of on every recomposition of every row.
+    val lines = remember(logs, formatter) {
+        logs.map { log ->
+            LogLine(
+                time = formatter.format(Date(log.time)),
+                level = log.level,
+                message = log.message,
+            )
+        }
     }
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (value, label) ->
-            SegmentedButton(
-                selected = selected == value,
-                onClick = { onSelect(value) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                // 关掉默认对勾，选中态靠填充色。
-                icon = {},
-            ) {
-                Text(text = label, style = MaterialTheme.typography.labelLarge)
-            }
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 16.dp),
+        insideMargin = PaddingValues(16.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            lines.forEach { line -> LogRow(line = line) }
         }
     }
 }
 
 @Composable
-private fun LogRow(log: FrpLog, formatter: SimpleDateFormat, modifier: Modifier = Modifier) {
+private fun LogRow(
+    line: LogLine,
+    modifier: Modifier = Modifier,
+) {
+    val colors = COUITheme.colorScheme
+    val isError = line.level.equals(LEVEL_ERROR, ignoreCase = true)
+    val levelColor = when {
+        isError -> colors.error
+        line.level.equals(LEVEL_WARN, ignoreCase = true) -> colors.yellow
+        else -> colors.labelTertiary
+    }
+    val monoStyle = COUITheme.textStyles.bodyXS.copy(fontFamily = FontFamily.Monospace)
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
     ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 6.dp)
-                .size(6.dp)
-                .background(log.levelColor(), CircleShape),
-        )
         Text(
-            text = formatter.format(Date(log.time)),
-            style = MaterialTheme.typography.labelSmall,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .width(TimeColumn)
-                .align(Alignment.Top),
+            text = line.time,
+            style = monoStyle,
+            color = levelColor,
+            modifier = Modifier.width(TimeColumn),
         )
+        Spacer(Modifier.width(6.dp))
         Text(
-            text = log.message,
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = if (log.level == LEVEL_ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            text = line.message,
+            style = monoStyle,
+            color = if (isError) colors.error else colors.labelPrimary,
             modifier = Modifier.weight(1f),
         )
     }
-}
-
-@Composable
-private fun FrpLog.levelColor(): Color = when (level.lowercase()) {
-    LEVEL_ERROR -> MaterialTheme.colorScheme.error
-    LEVEL_WARN -> MaterialTheme.colorScheme.tertiary
-    else -> MaterialTheme.colorScheme.outline
 }
